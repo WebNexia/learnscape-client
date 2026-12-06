@@ -691,33 +691,33 @@ const AdminCourseAnalytics = () => {
 												</TableCell>
 												<TableCell sx={{ width: 88, padding: '0.15rem', verticalAlign: 'middle' }}>
 													<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-													<ReportHoverActions
-														onPreview={() => {
-															const report = learnerReportFile(student.userId, student.name);
-															void openReportPreview(report.path, report.title);
-														}}
-														onDownload={() => void handleDownloadStudentReport(student.userId, student.name)}
-														downloadBusy={downloadingStudentId === student.userId}>
-														<IconButton
-															size='small'
-															aria-label={`Learner report for ${student.name}`}
-															sx={{ color: theme.textColor?.primary.main, width: 34, height: 34 }}>
-															{downloadingStudentId === student.userId ? (
-																<CircularProgress size={16} />
-															) : (
-																<PictureAsPdfOutlinedIcon fontSize='small' />
-															)}
-														</IconButton>
-													</ReportHoverActions>
-													<Tooltip title='Completed chapters' placement='top' arrow>
-														<IconButton
-															size='small'
-															aria-label={`View completed chapters for ${student.name}`}
-															onClick={() => openStudentProgress(student.userId, student.name)}
-															sx={{ color: theme.textColor?.primary.main, width: 34, height: 34 }}>
-															<VisibilityOutlinedIcon fontSize='small' />
-														</IconButton>
-													</Tooltip>
+														<ReportHoverActions
+															onPreview={() => {
+																const report = learnerReportFile(student.userId, student.name);
+																void openReportPreview(report.path, report.title);
+															}}
+															onDownload={() => void handleDownloadStudentReport(student.userId, student.name)}
+															downloadBusy={downloadingStudentId === student.userId}>
+															<IconButton
+																size='small'
+																aria-label={`Learner report for ${student.name}`}
+																sx={{ color: theme.textColor?.primary.main, width: 34, height: 34 }}>
+																{downloadingStudentId === student.userId ? (
+																	<CircularProgress size={16} />
+																) : (
+																	<PictureAsPdfOutlinedIcon fontSize='small' />
+																)}
+															</IconButton>
+														</ReportHoverActions>
+														<Tooltip title='Completed chapters' placement='top' arrow>
+															<IconButton
+																size='small'
+																aria-label={`View completed chapters for ${student.name}`}
+																onClick={() => openStudentProgress(student.userId, student.name)}
+																sx={{ color: theme.textColor?.primary.main, width: 34, height: 34 }}>
+																<VisibilityOutlinedIcon fontSize='small' />
+															</IconButton>
+														</Tooltip>
 													</Box>
 												</TableCell>
 											</TableRow>

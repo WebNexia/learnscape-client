@@ -208,7 +208,7 @@ const AiQuizCheckDialog = ({ open, submission, onClose, onMarked }: AiQuizCheckD
 			if (studentFirebaseId) {
 				const notificationData = {
 					title: 'Quiz Checked',
-					message: `${user?.username} checked ${submission.lessonName} in the ${courseName} course.`,
+					message: `${submission.lessonName} in the ${courseName} course has been checked.`,
 					isRead: false,
 					timestamp: serverTimestamp(),
 					type: 'QuizSubmission',
