@@ -429,7 +429,7 @@ const AdminQuizSubmissionCheck = () => {
 			// Send notification AFTER submission is fully finalized (non-blocking)
 			const notificationData = {
 				title: 'Quiz Checked',
-				message: `${user?.username} checked ${quizName} in the ${courseName} course.`,
+				message: `${quizName} in the ${courseName} course has been checked.`,
 				isRead: false,
 				timestamp: serverTimestamp(),
 				type: 'QuizSubmission',
