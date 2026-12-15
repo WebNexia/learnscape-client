@@ -35,6 +35,7 @@ interface QuestionsProps {
 	staffPreviewNextLessonId?: string;
 	staffPreviewCoursePath?: string;
 	onStaffPreviewGoToNextLesson?: () => void;
+	onExternalQuizSubmit?: (answers: QuizQuestionAnswer[]) => Promise<void>;
 }
 
 const Questions: React.FC<QuestionsProps> = ({
@@ -58,6 +59,7 @@ const Questions: React.FC<QuestionsProps> = ({
 	staffPreviewNextLessonId,
 	staffPreviewCoursePath,
 	onStaffPreviewGoToNextLesson,
+	onExternalQuizSubmit,
 }) => {
 	const { getLastQuestion, isLessonCompleted, setIsLessonCompleted, updateLastQuestion } = useUserCourseLessonData();
 	const filteredQuestions = questions?.filter((question) => question !== null && question !== undefined) ?? [];
@@ -229,6 +231,7 @@ const Questions: React.FC<QuestionsProps> = ({
 							staffPreviewNextLessonId={staffPreviewNextLessonId}
 							staffPreviewCoursePath={staffPreviewCoursePath}
 							onStaffPreviewGoToNextLesson={onStaffPreviewGoToNextLesson}
+							onExternalQuizSubmit={onExternalQuizSubmit}
 						/>
 					) : null;
 				})}

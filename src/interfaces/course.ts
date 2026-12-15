@@ -138,6 +138,10 @@ export interface SingleCourse extends BaseCourse {
 	lessonCount?: number;
 	orgId: string;
 	documentIds: string[];
+	/** Published test shown above the chapter list. Empty when the course has no pre-test. */
+	preTestId?: string | null;
+	/** Published test shown above the chapter list. Empty when the course has no post-test. */
+	postTestId?: string | null;
 	documents: Document[];
 	firstLessonId: string;
 	groups?: CourseGroup[];

@@ -55,6 +55,8 @@ export interface FeedbackForm {
 	submissionDeadline?: string; // Optional deadline
 	showResultsToSubmitters?: boolean;
 	useForConsultation?: boolean; // If true, form appears in Consultation form (optional) dropdown
+	/** When true, staff inbox receives an email for every submission. Subject is the form title. */
+	notifyOnSubmission?: boolean;
 	/** On-page success body when post-submit email is off; empty = default Turkish copy */
 	successMessage?: string;
 

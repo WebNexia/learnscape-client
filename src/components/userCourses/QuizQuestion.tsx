@@ -69,6 +69,8 @@ interface QuizQuestionProps {
 	staffPreviewNextLessonId?: string;
 	staffPreviewCoursePath?: string;
 	onStaffPreviewGoToNextLesson?: () => void;
+	/** Standalone test: submit these answers instead of creating a lesson quiz submission. */
+	onExternalQuizSubmit?: (answers: QuizQuestionAnswer[]) => Promise<void>;
 }
 
 const QuizQuestion = ({
@@ -92,6 +94,7 @@ const QuizQuestion = ({
 	staffPreviewNextLessonId,
 	staffPreviewCoursePath,
 	onStaffPreviewGoToNextLesson,
+	onExternalQuizSubmit,
 }: QuizQuestionProps) => {
 	const base_url = import.meta.env.VITE_SERVER_BASE_URL;
 	const navigate = useNavigate();
@@ -129,6 +132,7 @@ const QuizQuestion = ({
 	const [isPendingAudioWarningOpen, setIsPendingAudioWarningOpen] = useState<boolean>(false);
 	const [isMsgModalAfterSubmitOpen, setIsMsgModalAfterSubmitOpen] = useState<boolean>(false);
 	const [userQuizAnswersUploading, setUserQuizAnswersUploading] = useState<boolean>(false);
+	const [externalSubmitError, setExternalSubmitError] = useState('');
 	const [isAudioVideoUploaded, setIsAudioVideoUploaded] = useState<boolean>(() => {
 		const userUpload = userQuizAnswers?.find((data) => data.questionId === question._id);
 		if (userUpload?.audioRecordUrl || userUpload?.videoRecordUrl) {
@@ -172,8 +176,10 @@ const QuizQuestion = ({
 	});
 
 	const isLastQuestion: boolean = displayedQuestionNumber === numberOfQuestions;
-	const isCompletingCourse: boolean = isLastQuestion && effectiveNextLessonId === null && !awaitingChapterRelease;
-	const isCompletingLesson: boolean = isLastQuestion && (effectiveNextLessonId !== null || (awaitingChapterRelease && !isLessonCompleted));
+	const isCompletingCourse: boolean = !onExternalQuizSubmit && isLastQuestion && effectiveNextLessonId === null && !awaitingChapterRelease;
+	const isCompletingLesson: boolean = onExternalQuizSubmit
+		? isLastQuestion && !isLessonCompleted
+		: isLastQuestion && (effectiveNextLessonId !== null || (awaitingChapterRelease && !isLessonCompleted));
 
 	const navigateToCourseHome = () => {
 		if (nextLessonId) {
@@ -295,6 +301,21 @@ const QuizQuestion = ({
 	const handleQuizSubmission = async () => {
 		if (staffPreviewMode) {
 			onStaffPreviewGoToNextLesson?.();
+			return;
+		}
+
+		if (onExternalQuizSubmit) {
+			setUserQuizAnswersUploading(true);
+			setExternalSubmitError('');
+			try {
+				await onExternalQuizSubmit(userQuizAnswers);
+				setIsSubmitQuizModalOpen(false);
+			} catch (error) {
+				const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+				setExternalSubmitError(message || 'The test could not be submitted.');
+			} finally {
+				setUserQuizAnswersUploading(false);
+			}
 			return;
 		}
 
@@ -1077,7 +1098,9 @@ const QuizQuestion = ({
 								: isLessonCompleted && isLastQuestion
 									? 'Next Lesson'
 									: isCompletingLesson
-										? 'Submit Quiz'
+										? onExternalQuizSubmit
+											? 'Submit test'
+											: 'Submit Quiz'
 										: ''
 					}
 					placement='top'
@@ -1157,12 +1180,19 @@ const QuizQuestion = ({
 								if (!userQuizAnswersUploading) setIsSubmitQuizModalOpen(false);
 							}}
 							maxWidth='xs'
-							title='Quiz Submission'
+							title={onExternalQuizSubmit ? 'Submit test' : 'Quiz Submission'}
 							disableDismiss={userQuizAnswersUploading}>
 							<DialogContent>
 								<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', lineHeight: 1.8, }}>
-									Are you sure you want to submit the quiz? You will not have another chance.
+									{onExternalQuizSubmit
+										? 'Are you sure you want to submit the test? You will not have another chance. Your score stays hidden until an instructor sends the result.'
+										: 'Are you sure you want to submit the quiz? You will not have another chance.'}
 								</Typography>
+								{externalSubmitError && (
+									<Typography variant='body2' sx={{ mt: 1, color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+										{externalSubmitError}
+									</Typography>
+								)}
 							</DialogContent>
 							{userQuizAnswersUploading ? (
 								<DialogActions sx={{ marginBottom: '1.5rem' }}>

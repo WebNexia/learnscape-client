@@ -151,6 +151,12 @@ const AdminInquiries = React.lazy(() => import("./pages/AdminInquiries"));
 const AdminLevelTestCampaigns = React.lazy(
   () => import("./pages/AdminLevelTestCampaigns"),
 );
+const AdminTests = React.lazy(() => import("./pages/AdminTests"));
+const AdminTestEditPage = React.lazy(() => import("./pages/AdminTestEditPage"));
+const AdminTestSubmissions = React.lazy(() => import("./pages/AdminTestSubmissions"));
+const AdminTestSubmissionCheck = React.lazy(() => import("./pages/AdminTestSubmissionCheck"));
+const TakeTestPage = React.lazy(() => import("./pages/TakeTestPage"));
+const TestResultPage = React.lazy(() => import("./pages/TestResultPage"));
 const SpeakingTestCampaignPage = React.lazy(
   () => import("./pages/SpeakingTestCampaignPage"),
 );
@@ -229,6 +235,8 @@ export const router = createBrowserRouter([
         ),
       },
       { path: "level-test", element: <LevelTest /> },
+      { path: "test/:slug/r/:token", element: <TestResultPage /> },
+      { path: "test/:slug", element: <TakeTestPage mode="public" /> },
       { path: "level-test/c/:slug", element: <LevelTestCampaignPage /> },
       { path: "speaking-test/c/:slug", element: <SpeakingTestCampaignPage /> },
       { path: "seviye-testi", element: <Navigate to="/level-test" replace /> },
@@ -425,6 +433,42 @@ export const router = createBrowserRouter([
         element: (
           <AdminRouteGuard>
             <AdminCourseAnalytics />
+          </AdminRouteGuard>
+        ),
+      },
+      {
+        path: "admin/tests",
+        element: (
+          <AdminRouteGuard>
+            <AdminTests />
+          </AdminRouteGuard>
+        ),
+      },
+      {
+        path: "admin/test-edit/test/:testId",
+        element: (
+          <AdminRouteGuard>
+            <QuestionsContextProvider fetchOnMount={false}>
+              <DocumentsContextProvider fetchOnMount={false}>
+                <AdminTestEditPage />
+              </DocumentsContextProvider>
+            </QuestionsContextProvider>
+          </AdminRouteGuard>
+        ),
+      },
+      {
+        path: "admin/test-submissions/test/:testId",
+        element: (
+          <AdminRouteGuard>
+            <AdminTestSubmissions />
+          </AdminRouteGuard>
+        ),
+      },
+      {
+        path: "admin/check-test/submission/:submissionId",
+        element: (
+          <AdminRouteGuard>
+            <AdminTestSubmissionCheck />
           </AdminRouteGuard>
         ),
       },
@@ -812,6 +856,42 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "instructor/tests",
+        element: (
+          <InstructorRouteGuard>
+            <AdminTests />
+          </InstructorRouteGuard>
+        ),
+      },
+      {
+        path: "instructor/test-edit/test/:testId",
+        element: (
+          <InstructorRouteGuard>
+            <QuestionsContextProvider fetchOnMount={false}>
+              <DocumentsContextProvider fetchOnMount={false}>
+                <AdminTestEditPage />
+              </DocumentsContextProvider>
+            </QuestionsContextProvider>
+          </InstructorRouteGuard>
+        ),
+      },
+      {
+        path: "instructor/test-submissions/test/:testId",
+        element: (
+          <InstructorRouteGuard>
+            <AdminTestSubmissions />
+          </InstructorRouteGuard>
+        ),
+      },
+      {
+        path: "instructor/check-test/submission/:submissionId",
+        element: (
+          <InstructorRouteGuard>
+            <AdminTestSubmissionCheck />
+          </InstructorRouteGuard>
+        ),
+      },
+      {
         path: "instructor/lessons",
         element: (
           <InstructorRouteGuard>
@@ -1055,6 +1135,14 @@ export const router = createBrowserRouter([
         element: (
           <LearnerRouteGuard>
             <CoursePage />
+          </LearnerRouteGuard>
+        ),
+      },
+      {
+        path: "course/:courseId/userCourseId/:userCourseId/test/:testId",
+        element: (
+          <LearnerRouteGuard>
+            <TakeTestPage mode="course" />
           </LearnerRouteGuard>
         ),
       },

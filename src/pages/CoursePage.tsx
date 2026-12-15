@@ -12,6 +12,7 @@ import DocumentViewer from '../components/documents/DocumentViewer';
 import { getVideoThumbnailUrl } from '../utils/videoUrlUtils';
 import { useUserLessonsForCourse } from '../hooks/useUserLessonsForCourse';
 import { Roles } from '../interfaces/enums';
+import CourseTestsSection from '../components/userCourses/CourseTestsSection';
 
 const CoursePageLoadingState = ({ isMobileSize }: { isMobileSize: boolean }) => (
 	<Box sx={{ width: isMobileSize ? '90%' : '85%', mt: '1.75rem', mb: '2rem' }}>
@@ -120,6 +121,7 @@ const CoursePage = () => {
 						userCourseId={currentUserCourseId}
 						isCourseCompleted={isCourseCompleted}
 					/>
+					{isEnrolledStatus && currentUserCourseId && <CourseTestsSection courseId={courseId || ''} userCourseId={currentUserCourseId} />}
 					<Chapters
 						course={activeCourse}
 						isEnrolledStatus={isEnrolledStatus}

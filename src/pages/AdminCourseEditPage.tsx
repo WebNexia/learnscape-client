@@ -38,6 +38,7 @@ import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import { useStickyPaper } from '../hooks/useStickyPaper';
 import { useAuth } from '../hooks/useAuth';
 import { calculateCourseTotalPossibleScore } from '../utils/calculateQuizTotalScoreFromScores';
+import CourseTestSelectors from '../components/adminSingleCourse/CourseTestSelectors';
 
 export interface ChapterUpdateTrack {
 	chapterId: string;
@@ -1180,6 +1181,17 @@ const AdminCourseEditPage = () => {
 									</CustomSubmitButton>
 								</Box>
 							)}
+
+							<Box sx={{ ...sectionSx, mt: '2rem' }}>
+								<CourseTestSelectors
+									preTestId={singleCourseBeforeSave?.preTestId || ''}
+									postTestId={singleCourseBeforeSave?.postTestId || ''}
+									onChange={(field, value) => {
+										setSingleCourseBeforeSave((prev) => (prev ? { ...prev, [field]: value || null } : prev));
+										setHasUnsavedChanges(true);
+									}}
+								/>
+							</Box>
 
 							{/* 5) Course Materials */}
 							<Box sx={{ ...sectionSx, mt: '2rem' }}>
