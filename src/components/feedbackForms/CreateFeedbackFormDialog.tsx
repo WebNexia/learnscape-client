@@ -63,6 +63,7 @@ const CreateFeedbackFormDialog = ({ isOpen, onClose, courseId, formToEdit, onSuc
 	const [submissionDeadline, setSubmissionDeadline] = useState<string>('');
 	const [showResultsToSubmitters, setShowResultsToSubmitters] = useState<boolean>(false);
 	const [useForConsultation, setUseForConsultation] = useState<boolean>(false);
+	const [notifyOnSubmission, setNotifyOnSubmission] = useState<boolean>(false);
 	const [successMessage, setSuccessMessage] = useState<string>('');
 	const [postSubmitEmail, setPostSubmitEmail] = useState<FeedbackFormPostSubmitEmail>(defaultPostSubmitEmail());
 
@@ -115,6 +116,7 @@ const CreateFeedbackFormDialog = ({ isOpen, onClose, courseId, formToEdit, onSuc
 		setSubmissionDeadline(isoToDateTimeLocal(source.submissionDeadline));
 		setShowResultsToSubmitters(source.showResultsToSubmitters ?? false);
 		setUseForConsultation(source.useForConsultation ?? false);
+		setNotifyOnSubmission(Boolean(source.notifyOnSubmission));
 		setSuccessMessage(source.successMessage || '');
 		setPostSubmitEmail({
 			...defaultPostSubmitEmail(),
@@ -153,6 +155,7 @@ const CreateFeedbackFormDialog = ({ isOpen, onClose, courseId, formToEdit, onSuc
 			setSubmissionDeadline('');
 			setShowResultsToSubmitters(false);
 			setUseForConsultation(false);
+			setNotifyOnSubmission(false);
 			setSuccessMessage('');
 			setPostSubmitEmail(defaultPostSubmitEmail());
 			setSelectedCourse(null);
@@ -286,6 +289,7 @@ const CreateFeedbackFormDialog = ({ isOpen, onClose, courseId, formToEdit, onSuc
 				submissionDeadline: submissionDeadline || undefined,
 				showResultsToSubmitters,
 				useForConsultation,
+				notifyOnSubmission,
 				successMessage: postSubmitEmail.enabled ? '' : successMessage.trim(),
 				postSubmitEmail: {
 					...postSubmitEmail,
@@ -693,6 +697,23 @@ const CreateFeedbackFormDialog = ({ isOpen, onClose, courseId, formToEdit, onSuc
 								shrink: true,
 							}}
 						/>
+					</Box>
+
+					<Box sx={{ mt: 0.5 }}>
+						<FormControlLabel
+							control={
+								<Checkbox
+									checked={notifyOnSubmission}
+									onChange={(e) => setNotifyOnSubmission(e.target.checked)}
+									size='small'
+								/>
+							}
+							label='Her gönderim için e-posta al'
+							sx={{ 'marginBottom': '0.25rem', '& .MuiFormControlLabel-label': { fontSize: isMobileSize ? '0.7rem' : '0.8rem' } }}
+						/>
+						<Typography variant='caption' sx={{ display: 'block', fontSize: '0.7rem', color: 'text.secondary', mt: '-0.25rem', mb: '0.5rem' }}>
+							İşaretliyken her yeni yanıt için bildirim e-postası gönderilir. Konu form başlığıdır; içerikte formdaki yanıtlar yer alır.
+						</Typography>
 					</Box>
 
 					{!postSubmitEmail.enabled && (

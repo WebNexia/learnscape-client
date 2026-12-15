@@ -174,6 +174,17 @@ const FormInfoModal = ({ form, onClose }: FormInfoModalProps) => {
 
 						<Grid item xs={3}>
 							<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+								Email on submission:
+							</Typography>
+						</Grid>
+						<Grid item xs={9}>
+							<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+								{detailForm.notifyOnSubmission ? 'Yes' : 'No'}
+							</Typography>
+						</Grid>
+
+						<Grid item xs={3}>
+							<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
 								Multiple Submissions:
 							</Typography>
 						</Grid>

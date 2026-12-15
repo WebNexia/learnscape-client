@@ -15,6 +15,7 @@ import {
 	LibraryBooks,
 	PeopleAltOutlined,
 	QuizOutlined,
+	FactCheck,
 	Settings,
 	VideoCall,
 	Insights,
@@ -165,6 +166,16 @@ const Sidebar = () => {
 										path: '/admin/submissions',
 										isActive: currentPath?.includes('/admin/submissions'),
 									},
+									{
+										btnText: 'Tests',
+										IconName: FactCheck,
+										path: '/admin/tests',
+										isActive:
+											currentPath?.includes('/admin/tests') ||
+											currentPath?.includes('/admin/test-edit') ||
+											currentPath?.includes('/admin/test-submissions') ||
+											currentPath?.includes('/admin/check-test'),
+									},
 								]}
 								onNavigate={navigateWithPage}
 							/>
@@ -198,6 +209,17 @@ const Sidebar = () => {
 									IconName={LibraryAddCheck}
 									onClick={() => navigateWithPage(`/admin/submissions`)}
 									active={currentPath?.includes('/admin/submissions')}
+								/>
+							)}
+							{(currentPath?.includes('/admin/tests') ||
+								currentPath?.includes('/admin/test-edit') ||
+								currentPath?.includes('/admin/test-submissions') ||
+								currentPath?.includes('/admin/check-test')) && (
+								<SidebarBtn
+									btnText='Tests'
+									IconName={FactCheck}
+									onClick={() => navigateWithPage(`/admin/tests`)}
+									active
 								/>
 							)}
 							<SidebarBtn
@@ -392,6 +414,16 @@ const Sidebar = () => {
 										path: '/instructor/submissions',
 										isActive: currentPath?.includes('/instructor/submissions'),
 									},
+									{
+										btnText: 'Tests',
+										IconName: FactCheck,
+										path: '/instructor/tests',
+										isActive:
+											currentPath?.includes('/instructor/tests') ||
+											currentPath?.includes('/instructor/test-edit') ||
+											currentPath?.includes('/instructor/test-submissions') ||
+											currentPath?.includes('/instructor/check-test'),
+									},
 								]}
 								onNavigate={navigateWithPage}
 							/>
@@ -420,6 +452,12 @@ const Sidebar = () => {
 								onClick={() => navigateWithPage(`/instructor/submissions`)}
 								active={currentPath?.includes('/instructor/submissions')}
 							/>}
+							{(currentPath?.includes('/instructor/tests') ||
+								currentPath?.includes('/instructor/test-edit') ||
+								currentPath?.includes('/instructor/test-submissions') ||
+								currentPath?.includes('/instructor/check-test')) && (
+								<SidebarBtn btnText='Tests' IconName={FactCheck} onClick={() => navigateWithPage(`/instructor/tests`)} active />
+							)}
 							<SidebarBtn
 								btnText='Forms'
 								IconName={Ballot}

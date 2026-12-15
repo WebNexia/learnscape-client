@@ -21,6 +21,7 @@ import {
 	LibraryBooks,
 	PeopleAltOutlined,
 	QuizOutlined,
+	FactCheck,
 	Settings,
 	VideoCall,
 	Insights,
@@ -191,9 +192,22 @@ const CustomDrawer = ({ isDrawerOpen, setIsDrawerOpen, hasUnreadMessages }: Cust
 												path: '/admin/submissions',
 												isActive: selectedPage === PageName.ADMIN_QUIZ_SUBMISSIONS,
 											},
+											{
+												btnText: 'Tests',
+												IconName: FactCheck,
+												path: '/admin/tests',
+												isActive:
+													selectedPage === PageName.ADMIN_TESTS ||
+													window.location.pathname.includes('/admin/tests') ||
+													window.location.pathname.includes('/admin/test-edit') ||
+													window.location.pathname.includes('/admin/test-submissions') ||
+													window.location.pathname.includes('/admin/check-test'),
+											},
 										]}
 										onNavigate={(path) => {
-											const pageName = path.includes('submissions')
+											const pageName = path.includes('tests')
+												? PageName.ADMIN_TESTS
+												: path.includes('submissions')
 												? PageName.ADMIN_QUIZ_SUBMISSIONS
 												: path.includes('courses')
 													? PageName.ADMIN_COURSES
@@ -237,6 +251,18 @@ const CustomDrawer = ({ isDrawerOpen, setIsDrawerOpen, hasUnreadMessages }: Cust
 											IconName={LibraryAddCheck}
 											onClick={() => navigateWithPage(PageName.ADMIN_QUIZ_SUBMISSIONS, `/admin/submissions`)}
 											active={selectedPage === PageName.ADMIN_QUIZ_SUBMISSIONS}
+										/>
+									)}
+									{(selectedPage === PageName.ADMIN_TESTS ||
+										window.location.pathname.includes('/admin/tests') ||
+										window.location.pathname.includes('/admin/test-edit') ||
+										window.location.pathname.includes('/admin/test-submissions') ||
+										window.location.pathname.includes('/admin/check-test')) && (
+										<SidebarBtn
+											btnText='Tests'
+											IconName={FactCheck}
+											onClick={() => navigateWithPage(PageName.ADMIN_TESTS, `/admin/tests`)}
+											active
 										/>
 									)}
 									<SidebarBtn
@@ -436,9 +462,22 @@ const CustomDrawer = ({ isDrawerOpen, setIsDrawerOpen, hasUnreadMessages }: Cust
 												path: '/instructor/submissions',
 												isActive: selectedPage === PageName.INSTRUCTOR_SUBMISSIONS,
 											},
+											{
+												btnText: 'Tests',
+												IconName: FactCheck,
+												path: '/instructor/tests',
+												isActive:
+													selectedPage === PageName.INSTRUCTOR_TESTS ||
+													window.location.pathname.includes('/instructor/tests') ||
+													window.location.pathname.includes('/instructor/test-edit') ||
+													window.location.pathname.includes('/instructor/test-submissions') ||
+													window.location.pathname.includes('/instructor/check-test'),
+											},
 										]}
 										onNavigate={(path) => {
-											const pageName = path.includes('submissions')
+											const pageName = path.includes('tests')
+												? PageName.INSTRUCTOR_TESTS
+												: path.includes('submissions')
 												? PageName.INSTRUCTOR_SUBMISSIONS
 												: path.includes('courses')
 													? PageName.INSTRUCTOR_COURSES
@@ -483,6 +522,18 @@ const CustomDrawer = ({ isDrawerOpen, setIsDrawerOpen, hasUnreadMessages }: Cust
 											IconName={LibraryAddCheck}
 											onClick={() => navigateWithPage(PageName.INSTRUCTOR_SUBMISSIONS, `/instructor/submissions`)}
 											active={selectedPage === PageName.INSTRUCTOR_SUBMISSIONS}
+										/>
+									)}
+									{(selectedPage === PageName.INSTRUCTOR_TESTS ||
+										window.location.pathname.includes('/instructor/tests') ||
+										window.location.pathname.includes('/instructor/test-edit') ||
+										window.location.pathname.includes('/instructor/test-submissions') ||
+										window.location.pathname.includes('/instructor/check-test')) && (
+										<SidebarBtn
+											btnText='Tests'
+											IconName={FactCheck}
+											onClick={() => navigateWithPage(PageName.INSTRUCTOR_TESTS, `/instructor/tests`)}
+											active
 										/>
 									)}
 									<SidebarBtn

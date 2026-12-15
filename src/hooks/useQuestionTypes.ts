@@ -39,8 +39,12 @@ const useQuestionTypes = () => {
 		const questionType = questionTypes?.find((type: any) => {
 			return type._id === question?.questionType || type.name === question?.questionType;
 		});
-
-		return questionType?.name || '';
+		if (questionType?.name) return questionType.name;
+		// Tests send the type name directly so the quiz layout works before the catalog loads.
+		if (typeof question.questionType === 'string' && question.questionType && !/^[a-f0-9]{24}$/i.test(question.questionType)) {
+			return question.questionType;
+		}
+		return '';
 	};
 
 	return {
