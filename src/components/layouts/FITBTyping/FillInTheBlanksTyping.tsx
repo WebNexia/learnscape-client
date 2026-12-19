@@ -126,6 +126,7 @@ interface FillInTheBlanksTypingProps {
 	onCorrectMatch?: () => void;
 	onWrongMatch?: () => void;
 	enableWordAssist?: boolean;
+	compactTop?: boolean;
 }
 
 const FillInTheBlanksTyping = ({
@@ -150,6 +151,7 @@ const FillInTheBlanksTyping = ({
 	onCorrectMatch,
 	onWrongMatch,
 	enableWordAssist = true,
+	compactTop = false,
 }: FillInTheBlanksTypingProps) => {
 	const [userAnswers, setUserAnswers] = useState<Record<string, string>>({});
 	const [inputStatus, setInputStatus] = useState<Record<string, boolean | null>>({});
@@ -491,7 +493,7 @@ const FillInTheBlanksTyping = ({
 				{showWordBank && (
 					<Box
 						sx={{
-							mt: '5rem',
+							mt: compactTop ? '1.5rem' : '5rem',
 							mb: '2rem',
 						}}>
 						<Box

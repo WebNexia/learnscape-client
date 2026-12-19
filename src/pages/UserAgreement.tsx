@@ -4,14 +4,7 @@ import { useContext, useState, useEffect } from 'react';
 import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import LandingPageLayout from '../components/landingPage/LandingPageLayout';
 import theme from '../themes';
-import {
-	COMPANY_ADDRESS,
-	COMPANY_BRAND,
-	COMPANY_NAME,
-	COMPANY_REGISTRATION_EN,
-	COMPANY_REGISTRATION_TR,
-	formatLegalLastUpdated,
-} from '../constants/legalConstants';
+import { formatLegalLastUpdated } from '../constants/legalConstants';
 import { SEO } from '../components/seo';
 import { PUBLIC_PAGE_META } from '../seo/publicPageMeta';
 
@@ -40,16 +33,12 @@ const UserAgreement = () => {
 		tr: {
 			title: 'Kullanıcı Sözleşmesi',
 			subtitle: 'Aden Academy',
-			business: `İşletme: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_TR,
-			brand: `Marka: ${COMPANY_BRAND}`,
 			lastUpdated: 'Son Güncelleme:',
 			intro:
-				'Bu Kullanıcı Sözleşmesi, Aden Academy platformunu kullanırken sizin ile NEXTEDU LTD arasındaki hak ve yükümlülükleri düzenler. Platforma kayıt olarak, hesap oluşturarak, satın alma yaparak veya hizmetleri kullanmaya devam ederek bu sözleşmeyi kabul etmiş sayılırsınız.\n\nBu sözleşme; Birleşik Krallık (UK), Avrupa Birliği (AB) ve Türkiye kapsamındaki kullanıcılar için hazırlanmış olup UK GDPR, EU GDPR, KVKK (6698 Sayılı Kişisel Verilerin Korunması Kanunu) ve Birleşik Krallık tüketici mevzuatı ile uyumludur.',
+				'Bu Kullanıcı Sözleşmesi, Aden Academy platformunu kullanırken sizin ile Aden Academy arasındaki hak ve yükümlülükleri düzenler. Platforma kayıt olarak, hesap oluşturarak, satın alma yaparak veya hizmetleri kullanmaya devam ederek bu sözleşmeyi kabul etmiş sayılırsınız.\n\nBu sözleşme; Birleşik Krallık (UK), Avrupa Birliği (AB) ve Türkiye kapsamındaki kullanıcılar için hazırlanmış olup UK GDPR, EU GDPR, KVKK (6698 Sayılı Kişisel Verilerin Korunması Kanunu) ve Birleşik Krallık tüketici mevzuatı ile uyumludur.',
 			section1Title: '1. Tanımlar',
 			section1Content:
-				'Platform / Site: Aden Academy internet sitesi ve dijital altyapılarıdır.\n\nŞirket: NEXTEDU LTD (Aden Academy markası altında faaliyet gösterir).\n\nKullanıcı: Platformu kullanan gerçek veya tüzel kişidir.\n\nHizmetler: Online kurslar, canlı dersler, dijital kitaplar ve kaynaklar (dökümanlar), eğitim materyalleri, quiz ve pratik dersler, danışmanlık randevuları, kulüp oturumları, topluluk ve mesajlaşma hizmetleri ile ilgili dijital hizmetlerdir.\n\nİçerik: Video, metin, ses, PDF, görsel, yazılım ve tüm eğitim materyallerini ifade eder.\n\nSürekli Erişimli Kurs (evergreen): Satın alma sonrasında derslere ve dijital içeriğe derhal erişim sağlayan online kurstur.\n\nPlanlı Kurs (cohort): Belirlenen bir başlangıç tarihi olan ve ders erişiminin bu tarihe kadar kilitli kalabildiği online kurstur.\n\nHizmetin Başlaması: Sürekli erişimli kurslarda satın alma sonrası ilk ders veya dijital içeriğe erişimin açılması; planlı kurslarda ise planlanan başlangıç tarihinde ders erişiminin fiilen açılması anlamına gelir.',
+				'Platform / Site: Aden Academy internet sitesi ve dijital altyapılarıdır.\n\nŞirket: Aden Academy.\n\nKullanıcı: Platformu kullanan gerçek veya tüzel kişidir.\n\nHizmetler: Online kurslar, canlı dersler, dijital kitaplar ve kaynaklar (dökümanlar), eğitim materyalleri, quiz ve pratik dersler, danışmanlık randevuları, kulüp oturumları, topluluk ve mesajlaşma hizmetleri ile ilgili dijital hizmetlerdir.\n\nİçerik: Video, metin, ses, PDF, görsel, yazılım ve tüm eğitim materyallerini ifade eder.\n\nSürekli Erişimli Kurs (evergreen): Satın alma sonrasında derslere ve dijital içeriğe derhal erişim sağlayan online kurstur.\n\nPlanlı Kurs (cohort): Belirlenen bir başlangıç tarihi olan ve ders erişiminin bu tarihe kadar kilitli kalabildiği online kurstur.\n\nHizmetin Başlaması: Sürekli erişimli kurslarda satın alma sonrası ilk ders veya dijital içeriğe erişimin açılması; planlı kurslarda ise planlanan başlangıç tarihinde ders erişiminin fiilen açılması anlamına gelir.',
 			section2Title: '2. Hesap ve Üyelik',
 			section2Content:
 				'Hizmetler yalnızca 18 yaş ve üzeri kullanıcılar içindir. Kayıt olmakla bu şartlara uygun olduğunuzu kabul etmiş sayılırsınız.\n\nKullanıcı, kayıt sırasında verdiği bilgilerin doğru ve güncel olduğunu kabul eder. Hesap giriş bilgilerinizi (şifre vb.) gizli tutmanız, üçüncü kişilerle paylaşmamanız ve hesabınız üzerinden yapılan işlemlerden sorumlu olmanız gerekir. Hesap paylaşımı yasaktır.\n\nYetkisiz erişim veya güvenlik tehdidi fark etmeniz halinde derhal bizi bilgilendirmeniz gerekir. Giriş bilgilerinizin gizliliğini sağlamamanız nedeniyle üçüncü kişilerce kullanılmasından doğan kayıp veya zararlardan Şirket sorumlu değildir.\n\nŞirket, güvenlik, kötüye kullanım veya sözleşme ihlali durumlarında hesabı askıya alma veya sonlandırma hakkına sahiptir.',
@@ -69,7 +58,7 @@ const UserAgreement = () => {
 			section6End: ' sayfamızı inceleyebilirsiniz.',
 			section7Title: '7. Fikri Mülkiyet',
 			section7Content:
-				'Platformda yer alan tüm içerikler NEXTEDU LTD mülkiyetindedir ve telif hakkı ile diğer fikri mülkiyet hakları ile korunmaktadır.\n\nİzinsiz kopyalama, yayma, satış, ticari kullanım veya türev çalışma oluşturma yasaktır. Size tanınan hak, yalnızca kişisel kullanım için sınırlı erişim hakkıdır.',
+				'Platformda yer alan tüm içerikler Aden Academy mülkiyetindedir ve telif hakkı ile diğer fikri mülkiyet hakları ile korunmaktadır.\n\nİzinsiz kopyalama, yayma, satış, ticari kullanım veya türev çalışma oluşturma yasaktır. Size tanınan hak, yalnızca kişisel kullanım için sınırlı erişim hakkıdır.',
 			section8Title: '8. Sorumluluk Sınırı',
 			section8Content:
 				'Hizmetler "olduğu gibi" sunulmaktadır. Şirket belirli bir başarı, gelir artışı veya akademik sonuç garantisi vermez.\n\nYürürlükteki yasaların izin verdiği ölçüde, dolaylı zarar, veri kaybı, iş kaybı veya kâr kaybı dahil olmak üzere belirli türdeki zararlardan sorumluluk kabul edilmemektedir. Zorunlu tüketici hakları saklıdır.',
@@ -90,8 +79,7 @@ const UserAgreement = () => {
 				'Bu sözleşme kapsamındaki bildirimler e-posta veya platform üzerinden yapılabilir. İletişim bilgilerinizi güncel tutmanız sizin sorumluluğunuzdadır; güncel olmayan bilgi nedeniyle bildirimlere ulaşamamanız yükümlülüklerinizi ortadan kaldırmaz.',
 			section14Title: '14. İletişim',
 			section14Content: 'Bu sözleşme hakkında sorularınız için:',
-			contactName: 'Aden Academy (NEXTEDU LTD)',
-			contactAddress: COMPANY_ADDRESS,
+			contactName: 'Aden Academy',
 			contactPagePrefix: 'Ayrıca ',
 			contactLink: 'İletişim',
 			contactPageSuffix: ' sayfamızdan bizimle iletişime geçebilirsiniz.',
@@ -99,16 +87,12 @@ const UserAgreement = () => {
 		en: {
 			title: 'User Agreement',
 			subtitle: 'Aden Academy',
-			business: `Business: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_EN,
-			brand: `Brand: ${COMPANY_BRAND}`,
 			lastUpdated: 'Last Updated:',
 			intro:
-				'This User Agreement governs the rights and obligations between you and NEXTEDU LTD when you use the Aden Academy platform. By registering, creating an account, making a purchase, or continuing to use the services, you are deemed to have accepted this agreement.\n\nThis agreement has been prepared for users in the United Kingdom (UK), the European Union (EU), and Turkey, and is consistent with UK GDPR, EU GDPR, the Personal Data Protection Law (KVKK No. 6698), and UK consumer legislation.',
+				'This User Agreement governs the rights and obligations between you and Aden Academy when you use the Aden Academy platform. By registering, creating an account, making a purchase, or continuing to use the services, you are deemed to have accepted this agreement.\n\nThis agreement has been prepared for users in the United Kingdom (UK), the European Union (EU), and Turkey, and is consistent with UK GDPR, EU GDPR, the Personal Data Protection Law (KVKK No. 6698), and UK consumer legislation.',
 			section1Title: '1. Definitions',
 			section1Content:
-				'Platform / Site: The Aden Academy website and its digital infrastructure.\n\nCompany: NEXTEDU LTD (operating under the Aden Academy brand).\n\nUser: Any natural or legal person using the platform.\n\nServices: Online courses, live lessons, digital books and resources (documents), educational materials, quizzes and practice lessons, consultation appointments, club sessions, community and messaging services, and related digital services.\n\nContent: Video, text, audio, PDF, images, software, and all educational materials.\n\nEvergreen Course: An online course that provides immediate access to lessons and digital content after purchase.\n\nCohort (Scheduled) Course: An online course with a fixed start date; lesson access may remain locked until that date.\n\nCommencement of Service: For evergreen courses, when access to the first lesson or digital content opens after purchase; for cohort courses, when lesson access actually opens on the scheduled start date.',
+				'Platform / Site: The Aden Academy website and its digital infrastructure.\n\nCompany: Aden Academy.\n\nUser: Any natural or legal person using the platform.\n\nServices: Online courses, live lessons, digital books and resources (documents), educational materials, quizzes and practice lessons, consultation appointments, club sessions, community and messaging services, and related digital services.\n\nContent: Video, text, audio, PDF, images, software, and all educational materials.\n\nEvergreen Course: An online course that provides immediate access to lessons and digital content after purchase.\n\nCohort (Scheduled) Course: An online course with a fixed start date; lesson access may remain locked until that date.\n\nCommencement of Service: For evergreen courses, when access to the first lesson or digital content opens after purchase; for cohort courses, when lesson access actually opens on the scheduled start date.',
 			section2Title: '2. Account and Membership',
 			section2Content:
 				'Services are intended for users aged 18 and over only. By registering, you confirm that you meet this requirement.\n\nYou must ensure that the information you provide when registering is accurate and up to date. You must keep your account credentials (including password) confidential, not share them with third parties, and are responsible for any activity carried out through your account. Account sharing is prohibited.\n\nYou must inform us without delay if you become aware of any unauthorised access or security threat. The Company is not liable for any loss arising from use of your credentials by third parties due to your failure to keep them confidential.\n\nThe Company may suspend or terminate accounts in cases of security concerns, misuse, or breach of this agreement.',
@@ -128,7 +112,7 @@ const UserAgreement = () => {
 			section6End: ' page.',
 			section7Title: '7. Intellectual Property',
 			section7Content:
-				'All content on the platform is owned by NEXTEDU LTD and is protected by copyright and other intellectual property rights.\n\nUnauthorised copying, publication, sale, commercial use, or creation of derivative works is prohibited. You are granted only a limited right of access for personal use.',
+				'All content on the platform is owned by Aden Academy and is protected by copyright and other intellectual property rights.\n\nUnauthorised copying, publication, sale, commercial use, or creation of derivative works is prohibited. You are granted only a limited right of access for personal use.',
 			section8Title: '8. Limitation of Liability',
 			section8Content:
 				'Services are provided "as is". The Company does not guarantee any specific outcome, income increase, or academic result.\n\nTo the extent permitted by applicable law, we do not accept liability for certain types of loss, including indirect loss, data loss, loss of business, or loss of profit. Mandatory consumer rights remain unaffected.',
@@ -149,8 +133,7 @@ const UserAgreement = () => {
 				'Notices under this agreement may be sent by email or through the platform. You are responsible for keeping your contact details up to date; failure to receive a notice due to outdated information does not relieve you of your obligations.',
 			section14Title: '14. Contact',
 			section14Content: 'For questions about this agreement:',
-			contactName: 'Aden Academy (NEXTEDU LTD)',
-			contactAddress: COMPANY_ADDRESS,
+			contactName: 'Aden Academy',
 			contactPagePrefix: 'You may also contact us via our ',
 			contactLink: 'Contact',
 			contactPageSuffix: ' page.',
@@ -180,7 +163,7 @@ const UserAgreement = () => {
 			<SEO
 				title={PUBLIC_PAGE_META.terms.seoTitle}
 				description={PUBLIC_PAGE_META.terms.description}
-				keywords='kullanıcı sözleşmesi, user agreement, terms, Aden Academy, NEXTEDU'
+				keywords='kullanıcı sözleşmesi, user agreement, terms, Aden Academy'
 				url={`${baseUrl}/terms`}
 			/>
 			<LandingPageLayout>
@@ -216,20 +199,8 @@ const UserAgreement = () => {
 						{currentContent.title}
 					</Typography>
 
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem', whiteSpace: 'normal' }}>
-						{currentContent.subtitle}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem', whiteSpace: 'normal' }}>
-						{currentContent.business}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem', whiteSpace: 'normal' }}>
-						{currentContent.address}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem', whiteSpace: 'normal' }}>
-						{currentContent.registration}
-					</Typography>
 					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '1rem', whiteSpace: 'normal' }}>
-						{currentContent.brand}
+						{currentContent.subtitle}
 					</Typography>
 
 					<Typography variant='body2' sx={{ ...bodySx, mb: '2rem', whiteSpace: 'normal' }}>
@@ -288,7 +259,6 @@ const UserAgreement = () => {
 					<Typography variant='h6' sx={headingSx}>{currentContent.section14Title}</Typography>
 					<Typography variant='body2' sx={bodySx}>{currentContent.section14Content}</Typography>
 					<Typography variant='body2' sx={bodySx}>{currentContent.contactName}</Typography>
-					<Typography variant='body2' sx={bodySx}>{currentContent.contactAddress}</Typography>
 					<Typography variant='body2' sx={{ ...bodySx, whiteSpace: 'normal' }}>
 						<a href={`mailto:${CONTACT_EMAIL}`} style={{ color: theme.palette.primary.main, textDecoration: 'underline', fontFamily: fontFamilyLandingPage }}>
 							{CONTACT_EMAIL}

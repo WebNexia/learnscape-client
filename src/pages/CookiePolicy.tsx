@@ -3,14 +3,7 @@ import { useContext, useState, useEffect } from 'react';
 import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import LandingPageLayout from '../components/landingPage/LandingPageLayout';
 import theme from '../themes';
-import {
-	COMPANY_ADDRESS,
-	COMPANY_BRAND,
-	COMPANY_NAME,
-	COMPANY_REGISTRATION_EN,
-	COMPANY_REGISTRATION_TR,
-	formatLegalLastUpdated,
-} from '../constants/legalConstants';
+import { formatLegalLastUpdated } from '../constants/legalConstants';
 import { SEO } from '../components/seo';
 import { PUBLIC_PAGE_META } from '../seo/publicPageMeta';
 
@@ -39,10 +32,6 @@ const CookiePolicy = () => {
 		tr: {
 			title: 'Çerez Politikası',
 			subtitle: 'Aden Academy',
-			business: `İşletme: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_TR,
-			brand: `Marka: ${COMPANY_BRAND}`,
 			lastUpdated: 'Son güncelleme:',
 			section1Title: '1. Çerezler Nedir?',
 			section1Content:
@@ -200,10 +189,6 @@ const CookiePolicy = () => {
 		en: {
 			title: 'Cookie Policy',
 			subtitle: 'Aden Academy',
-			business: `Business: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_EN,
-			brand: `Brand: ${COMPANY_BRAND}`,
 			lastUpdated: 'Last updated:',
 			section1Title: '1. What Are Cookies?',
 			section1Content:
@@ -409,20 +394,8 @@ const CookiePolicy = () => {
 						{currentContent.title}
 					</Typography>
 
-					<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.9rem', mb: '0.25rem', lineHeight: 1.8, fontFamily: fontFamilyLandingPage, textAlign: 'center' }}>
-						{currentContent.subtitle}
-					</Typography>
-					<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.9rem', mb: '0.25rem', lineHeight: 1.8, fontFamily: fontFamilyLandingPage, textAlign: 'center' }}>
-						{currentContent.business}
-					</Typography>
-					<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.9rem', mb: '0.25rem', lineHeight: 1.8, fontFamily: fontFamilyLandingPage, textAlign: 'center' }}>
-						{currentContent.address}
-					</Typography>
-					<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.9rem', mb: '0.25rem', lineHeight: 1.8, fontFamily: fontFamilyLandingPage, textAlign: 'center' }}>
-						{currentContent.registration}
-					</Typography>
 					<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.9rem', mb: '1rem', lineHeight: 1.8, fontFamily: fontFamilyLandingPage, textAlign: 'center' }}>
-						{currentContent.brand}
+						{currentContent.subtitle}
 					</Typography>
 
 					<Typography

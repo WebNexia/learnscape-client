@@ -19,11 +19,12 @@ interface QuestionTextProps {
 	questionNumber: number;
 	isMatching?: boolean;
 	enableWordAssist?: boolean;
+	compactTop?: boolean;
 }
 
 const questionTextColor = theme.palette.primary.main;
 
-const QuestionText = ({ question, questionNumber, isMatching, enableWordAssist = false }: QuestionTextProps) => {
+const QuestionText = ({ question, questionNumber, isMatching, enableWordAssist = false, compactTop = false }: QuestionTextProps) => {
 	const { isSmallScreen, isRotatedMedium, isVerySmallScreen, isRotated } = useContext(MediaQueryContext);
 	const isMobileSize = isSmallScreen || isRotatedMedium;
 	const isMobileSizeSmall = isVerySmallScreen || isRotated;
@@ -41,8 +42,9 @@ const QuestionText = ({ question, questionNumber, isMatching, enableWordAssist =
 	return (
 		<FormLabel
 			sx={{
-				margin:
-					question.videoUrl || question.imageUrl
+				margin: compactTop
+					? '1.25rem 0 1rem 0'
+					: question.videoUrl || question.imageUrl
 						? '3rem 0 0rem 0'
 						: isMatching && isMobileSize
 							? '6.5rem 0 -1rem 0'

@@ -39,6 +39,7 @@ import { useStickyPaper } from '../hooks/useStickyPaper';
 import { useAuth } from '../hooks/useAuth';
 import { calculateCourseTotalPossibleScore } from '../utils/calculateQuizTotalScoreFromScores';
 import CourseTestSelectors from '../components/adminSingleCourse/CourseTestSelectors';
+import { courseTestIdsOf } from '../interfaces/test';
 
 export interface ChapterUpdateTrack {
 	chapterId: string;
@@ -608,6 +609,7 @@ const AdminCourseEditPage = () => {
 						title: singleCourseBeforeSave.introModal?.title ?? '',
 						body: singleCourseBeforeSave.introModal?.body ?? '',
 					},
+					testIds: courseTestIdsOf(singleCourseBeforeSave),
 				};
 
 				try {
@@ -650,6 +652,7 @@ const AdminCourseEditPage = () => {
 						updatedByName: responseUpdatedData.updatedByName,
 						updatedByImageUrl: responseUpdatedData.updatedByImageUrl,
 						updatedByRole: responseUpdatedData.updatedByRole,
+						testIds: courseTestIdsOf(responseUpdatedData),
 					});
 
 					updateCourse({
@@ -661,6 +664,7 @@ const AdminCourseEditPage = () => {
 						updatedByName: responseUpdatedData.updatedByName,
 						updatedByImageUrl: responseUpdatedData.updatedByImageUrl,
 						updatedByRole: responseUpdatedData.updatedByRole,
+						testIds: courseTestIdsOf(responseUpdatedData),
 					});
 
 					// Update lesson contexts with current usedInCourses data
@@ -1184,10 +1188,9 @@ const AdminCourseEditPage = () => {
 
 							<Box sx={{ ...sectionSx, mt: '2rem' }}>
 								<CourseTestSelectors
-									preTestId={singleCourseBeforeSave?.preTestId || ''}
-									postTestId={singleCourseBeforeSave?.postTestId || ''}
-									onChange={(field, value) => {
-										setSingleCourseBeforeSave((prev) => (prev ? { ...prev, [field]: value || null } : prev));
+									testIds={courseTestIdsOf(singleCourseBeforeSave)}
+									onChange={(testIds) => {
+										setSingleCourseBeforeSave((prev) => (prev ? { ...prev, testIds, preTestId: null, postTestId: null } : prev));
 										setHasUnsavedChanges(true);
 									}}
 								/>

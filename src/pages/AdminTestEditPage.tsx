@@ -2,7 +2,7 @@ import { FormEvent, useContext, useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, DialogContent, FormControlLabel, IconButton, Link, Paper, Snackbar, Switch, Tooltip, Typography } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
-import { Delete, Edit, FileCopy, InfoOutlined, KeyboardBackspaceOutlined } from '@mui/icons-material';
+import { Add, Delete, DragIndicator, Edit, FileCopy, InfoOutlined, KeyboardBackspaceOutlined } from '@mui/icons-material';
 import { Reorder } from 'framer-motion';
 import axios from '@utils/axiosInstance';
 import DashboardPagesLayout from '../components/layouts/dashboardLayout/DashboardPagesLayout';
@@ -21,6 +21,7 @@ import DocumentsListEditBox from '../components/adminDocuments/DocumentsListEdit
 import AddNewQuestionDialog from '../components/adminSingleLesson/AddNewQuestionDialog';
 import QuestionsBoxNonEdit from '../components/adminSingleLesson/QuestionsBoxNonEdit';
 import QuestionDialogContentNonEdit from '../components/adminSingleLesson/QuestionDialogContentNonEdit';
+import FieldEditorDialog from '../components/feedbackForms/FieldEditorDialog';
 import CreateQuestionDialog from '../components/forms/newQuestion/CreateQuestionDialog';
 import AdminLessonEditPageEditQuestionDialog from '../components/forms/editQuestion/AdminLessonEditPageEditQuestionDialog';
 import { OrganisationContext } from '../contexts/OrganisationContextProvider';
@@ -34,7 +35,8 @@ import { QuestionInterface } from '../interfaces/question';
 import { Document } from '../interfaces/document';
 import { LessonType, QuestionType } from '../interfaces/enums';
 import { QuestionUpdateTrack, DocumentUpdateTrack } from './AdminLessonEditPage';
-import { CourseTestRecord } from '../interfaces/test';
+import { CourseTestRecord, defaultParticipantFields, TestParticipantField } from '../interfaces/test';
+import { FeedbackFormField } from '../interfaces/feedbackForm';
 import { testErrorMessage, testService } from '../services/testService';
 import { stripHtml } from '../utils/stripHtml';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
@@ -157,6 +159,7 @@ type TestSnapshot = {
 	description: string;
 	isPublished: boolean;
 	allowOthers: boolean;
+	participantFields: TestParticipantField[];
 	questionTracks: QuestionUpdateTrack[];
 	documentTracks: DocumentUpdateTrack[];
 };
@@ -235,6 +238,9 @@ const AdminTestEditPage = () => {
 	const [enterDocUrl, setEnterDocUrl] = useState(true);
 	const [addDocOpen, setAddDocOpen] = useState(false);
 	const [docRenameOpen, setDocRenameOpen] = useState<boolean[]>([]);
+	const [participantFields, setParticipantFields] = useState<TestParticipantField[]>(defaultParticipantFields());
+	const [fieldEditorOpen, setFieldEditorOpen] = useState(false);
+	const [fieldToEdit, setFieldToEdit] = useState<TestParticipantField | null>(null);
 
 	const sectionSx = {
 		backgroundColor: theme.bgColor?.common,
@@ -279,6 +285,8 @@ const AdminTestEditPage = () => {
 		setDescription(record.description || '');
 		setIsPublished(record.isPublished);
 		setAllowOthers(record.allowOtherInstructorsToGrade);
+		const loadedFields = record.participantFields?.length ? record.participantFields : defaultParticipantFields();
+		setParticipantFields(loadedFields);
 		setSlug(record.slug);
 		setCanEdit(record.canEdit === true);
 		setCanGrade(record.canGrade === true);
@@ -292,6 +300,7 @@ const AdminTestEditPage = () => {
 			description: record.description || '',
 			isPublished: record.isPublished,
 			allowOthers: record.allowOtherInstructorsToGrade,
+			participantFields: loadedFields,
 			questionTracks: questionTracksNext,
 			documentTracks: documentTracksNext,
 		};
@@ -366,6 +375,7 @@ const AdminTestEditPage = () => {
 			setDescription(saved.description);
 			setIsPublished(saved.isPublished);
 			setAllowOthers(saved.allowOthers);
+			setParticipantFields(saved.participantFields);
 			setQuestionTracks(saved.questionTracks.map((item) => ({ ...item, isUpdated: false })));
 			setDocumentTracks(saved.documentTracks.map((item) => ({ ...item, isUpdated: false })));
 		}
@@ -513,6 +523,7 @@ const AdminTestEditPage = () => {
 				questionIds: savedQuestions.map((question) => question._id),
 				documentIds: savedDocuments.map((document) => document._id),
 				questionScores,
+				participantFields: participantFields.map((field, index) => ({ ...field, order: index })),
 			});
 			applyLoaded(response.data.data);
 			setIsEditMode(false);
@@ -693,6 +704,17 @@ const AdminTestEditPage = () => {
 								</Typography>
 							</Box>
 						)}
+						<Box sx={{ ...sectionSx, width: '90%', mb: 2 }}>
+							<Typography variant='h6' sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem', mb: 1 }}>
+								Participant information
+							</Typography>
+							{participantFields.map((field) => (
+								<Typography key={field.fieldId} variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+									{field.label}
+									{field.required ? ' *' : ''} · {field.type.replace('-', ' ')}
+								</Typography>
+							))}
+						</Box>
 						{lesson.videoUrl && (
 							<Box sx={{ width: '90%', mb: 2 }}>
 								<VideoThumbnail
@@ -757,7 +779,7 @@ const AdminTestEditPage = () => {
 						<Typography variant='h6' sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem', mb: 1 }}>
 							Test Details
 						</Typography>
-						<Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+						<Box sx={{ display: 'flex', gap: 4, alignItems: 'flex-start', flexWrap: 'wrap' }}>
 							<Box sx={{ flex: 1, minWidth: 220 }}>
 								<Typography sx={{ fontSize: '0.9rem', mb: 0.5 }}>Title*</Typography>
 								<CustomTextField
@@ -774,15 +796,36 @@ const AdminTestEditPage = () => {
 								/>
 								<Typography sx={{ textAlign: 'right', fontSize: '0.7rem' }}>{lesson.title.length}/100 Characters</Typography>
 							</Box>
-							<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pt: 3 }}>
+							<Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pt: 3, flexShrink: 0, ml: 1 }}>
 								<FormControlLabel
-									control={<Switch checked={isPublished} disabled={!canEdit} onChange={(event) => { setIsPublished(event.target.checked); setDirty(true); }} />}
+									control={
+										<Switch
+											size='small'
+											checked={isPublished}
+											disabled={!canEdit}
+											onChange={(event) => {
+												setIsPublished(event.target.checked);
+												setDirty(true);
+											}}
+										/>
+									}
 									label='Published'
+									sx={{ '& .MuiFormControlLabel-label': { fontSize: isMobileSize ? '0.75rem' : '0.85rem' } }}
 								/>
 								{hasAdminAccess && (
 									<FormControlLabel
-										control={<Switch checked={allowOthers} onChange={(event) => { setAllowOthers(event.target.checked); setDirty(true); }} />}
+										control={
+											<Switch
+												size='small'
+												checked={allowOthers}
+												onChange={(event) => {
+													setAllowOthers(event.target.checked);
+													setDirty(true);
+												}}
+											/>
+										}
 										label='Other instructors can grade'
+										sx={{ '& .MuiFormControlLabel-label': { fontSize: isMobileSize ? '0.75rem' : '0.85rem' } }}
 									/>
 								)}
 							</Box>
@@ -837,6 +880,95 @@ const AdminTestEditPage = () => {
 					</Box>
 
 					<Box sx={{ ...sectionSx, mt: 2 }}>
+						<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+							<Box>
+								<Typography variant='h6' sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem' }}>
+									Participant information
+								</Typography>
+								<Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+									Asked before the test starts. Name and email stay required. Drag the fields to reorder.
+								</Typography>
+							</Box>
+							{canEdit && (
+								<Tooltip title='Add Field' placement='top' arrow>
+									<IconButton
+										size='small'
+										onClick={() => {
+											setFieldToEdit(null);
+											setFieldEditorOpen(true);
+										}}>
+										<Add fontSize='small' />
+									</IconButton>
+								</Tooltip>
+							)}
+						</Box>
+						<Reorder.Group
+							axis='y'
+							values={participantFields}
+							onReorder={(next) => {
+								if (!canEdit) return;
+								setParticipantFields(next.map((field, index) => ({ ...field, order: index })));
+								setDirty(true);
+							}}>
+							{participantFields.map((field) => (
+								<Reorder.Item key={field.fieldId} value={field} style={{ listStyle: 'none' }}>
+									<Box
+										sx={{
+											display: 'flex',
+											alignItems: 'center',
+											justifyContent: 'space-between',
+											gap: 1,
+											py: 1,
+											px: 0.5,
+											borderBottom: `1px solid ${theme.palette.divider}`,
+											cursor: canEdit ? 'grab' : 'default',
+											backgroundColor: theme.bgColor?.common,
+										}}>
+										<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+											<DragIndicator sx={{ fontSize: '1.1rem', color: 'text.secondary' }} />
+											<Box>
+												<Typography sx={{ fontSize: '0.85rem' }}>
+													{field.label}
+													{field.required ? ' *' : ''}
+												</Typography>
+												<Typography sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'capitalize' }}>
+													{field.type.replace('-', ' ')}
+												</Typography>
+											</Box>
+										</Box>
+										{canEdit && (
+											<Box sx={{ display: 'flex' }} onPointerDown={(event) => event.stopPropagation()}>
+												<Tooltip title='Edit'>
+													<IconButton
+														size='small'
+														onClick={() => {
+															setFieldToEdit(field);
+															setFieldEditorOpen(true);
+														}}>
+														<Edit fontSize='small' />
+													</IconButton>
+												</Tooltip>
+												{!field.identity && (
+													<Tooltip title='Remove'>
+														<IconButton
+															size='small'
+															onClick={() => {
+																setParticipantFields((current) => current.filter((item) => item.fieldId !== field.fieldId));
+																setDirty(true);
+															}}>
+															<Delete fontSize='small' />
+														</IconButton>
+													</Tooltip>
+												)}
+											</Box>
+										)}
+									</Box>
+								</Reorder.Item>
+							))}
+						</Reorder.Group>
+					</Box>
+
+					<Box sx={{ ...sectionSx, mt: 2 }}>
 						<Typography variant='h6' sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem', mb: 0.5 }}>
 							Instructions
 						</Typography>
@@ -859,24 +991,40 @@ const AdminTestEditPage = () => {
 						<Typography sx={{ fontSize: '0.7rem', textAlign: 'right', mt: 0.5 }}>{stripHtml(editorContent).length}/15000 Characters</Typography>
 					</Box>
 
-					<Box sx={{ ...sectionSx, mt: 2 }}>
-						<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-							<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-								<Typography variant='h6' sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem' }}>
+					<Box sx={{ ...sectionSx, mt: '2rem' }}>
+						<Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+							<Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+								<Typography variant={isMobileSize ? 'h6' : 'h5'} sx={{ fontSize: isMobileSize ? '0.9rem' : '1rem' }}>
 									Questions
 								</Typography>
 								{totalScore > 0 && (
-									<Typography sx={{ border: '1px solid #01435A', borderRadius: '0.25rem', px: 1, fontWeight: 600 }}>{totalScore}</Typography>
+									<Typography
+										variant={isMobileSize ? 'body2' : 'body1'}
+										sx={{
+											color: theme.bgColor?.adminPaper,
+											fontSize: isMobileSize ? '0.75rem' : '0.9rem',
+											border: '1px solid #01435A',
+											padding: '0.25rem 0.5rem',
+											borderRadius: '0.25rem',
+											fontWeight: 600,
+										}}>
+										{totalScore}
+									</Typography>
 								)}
 							</Box>
-							<CustomInfoMessageAlignedLeft message='Drag the questions to reorder' sx={{ marginTop: 0, marginBottom: 0 }} />
+							<CustomInfoMessageAlignedLeft
+								message='Drag the questions to reorder'
+								sx={{ justifyContent: 'flex-end', alignItems: 'center', flex: 4, marginTop: '0.85rem' }}
+							/>
 							{canEdit && (
-								<Box sx={{ display: 'flex', gap: 1 }}>
-									<CustomSubmitButton type='button' onClick={() => setAddOpen(true)}>
+								<Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flex: 5 }}>
+									<CustomSubmitButton type='button' size='small' sx={{ margin: 'auto 0.5rem 0 0' }} onClick={() => setAddOpen(true)}>
 										{isMobileSize ? 'Add' : 'Add Question'}
 									</CustomSubmitButton>
 									<CustomSubmitButton
 										type='button'
+										size='small'
+										sx={{ marginBottom: 'auto 0' }}
 										onClick={() => {
 											setQuestionType('');
 											setOptions(['']);
@@ -894,111 +1042,164 @@ const AdminTestEditPage = () => {
 						{questions.length === 0 ? (
 							<NoContentBoxAdmin content='No question for this test' />
 						) : (
-							<Reorder.Group
-								axis='y'
-								values={questions}
-								onReorder={(next) => {
-									if (!canEdit) return;
-									setEditOpen([]);
-									setCloneOpen([]);
-									setLessonState((prev) => ({ ...prev, questions: next, questionIds: next.map((question) => question._id) }));
-								}}>
-								{questions.map((question, index) => {
-									const typeName = fetchQuestionTypeName(question);
-									const score = lesson.questionScores?.[question._id];
-									return (
-										<Reorder.Item key={question._id} value={question} style={{ listStyle: 'none' }}>
-											<Box sx={{ display: 'flex', alignItems: 'center', height: '3rem', my: 1, borderRadius: '0.25rem', boxShadow: '0.1rem 0 0.3rem 0.2rem rgba(0,0,0,0.2)', backgroundColor: '#fff' }}>
-												<Box sx={{ width: '2rem', height: '3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.bgColor?.secondary, borderRadius: '0.25rem 0 0 0.25rem' }}>
-													<Typography sx={{ fontWeight: 700 }}>{index + 1}</Typography>
-												</Box>
-												<Typography sx={{ width: '35%', px: 1, fontSize: isMobileSize ? '0.75rem' : '0.85rem' }} noWrap>
-													{truncateText(stripHtml(question.question), isMobileSize ? 20 : 45)}
-												</Typography>
-												<Typography sx={{ flex: 1, fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>{typeName}</Typography>
-												{canEdit && (
-													<Box sx={{ display: 'flex', alignItems: 'center' }}>
-														<Tooltip title='Clone'>
-															<IconButton onClick={() => setCloneOpen((current) => { const next = [...current]; next[index] = true; return next; })}>
-																<FileCopy fontSize='small' />
-															</IconButton>
-														</Tooltip>
-														<CustomDialog openModal={!!cloneOpen[index]} closeModal={() => setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; })} title='Clone Question' maxWidth='xs'>
-															<CustomDialogActions
-																onCancel={() => setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; })}
-																onSubmit={() => {
-																	const copy: QuestionInterface = { ...question, _id: generateUniqueId('temp_question_id_'), clonedFromId: question._id };
-																	setLessonState((prev) => {
-																		const nextQuestions = [...(prev.questions || [])];
-																		nextQuestions.splice(index + 1, 0, copy);
-																		const questionScores = { ...(prev.questionScores || {}), [copy._id]: prev.questionScores?.[question._id] ?? defaultScoreFor(copy) };
-																		return { ...prev, questions: nextQuestions, questionIds: nextQuestions.map((item) => item._id), questionScores };
-																	});
-																	setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; });
-																}}
-																submitBtnText='Clone'
-															/>
-														</CustomDialog>
-														<Tooltip title='Edit'>
-															<IconButton
-																onClick={() => {
-																	setOptions(question.options || ['']);
-																	setCorrectAnswer(question.correctAnswer || '');
-																	setCorrectAnswerIndex((question.options || []).indexOf(question.correctAnswer));
-																	setEditOpen((current) => { const next = [...current]; next[index] = true; return next; });
-																}}>
-																<Edit fontSize='small' />
-															</IconButton>
-														</Tooltip>
-														{editOpen[index] && (
-															<AdminLessonEditPageEditQuestionDialog
-																lessonType={LessonType.QUIZ}
-																question={question}
-																correctAnswerIndex={correctAnswerIndex}
-																index={index}
-																options={options}
-																correctAnswer={correctAnswer}
-																questionType={typeName}
-																isMinimumOptions={isMinimumOptions}
-																isDuplicateOption={isDuplicateOption}
-																singleLessonBeforeSave={lesson}
-																setSingleLessonBeforeSave={setLessonState}
-																setIsLessonUpdated={setDirty}
-																handleCorrectAnswerChange={handleCorrectAnswerChange}
-																setCorrectAnswerIndex={setCorrectAnswerIndex}
-																handleOptionChange={handleOptionChange}
-																closeQuestionEditModal={(questionIndex) => setEditOpen((current) => { const next = [...current]; next[questionIndex] = false; return next; })}
-																setIsQuestionUpdated={setQuestionTracks}
-																editQuestionModalOpen={editOpen}
-																addOption={addOption}
-																removeOption={removeOption}
-																setCorrectAnswer={setCorrectAnswer}
-																setIsDuplicateOption={setIsDuplicateOption}
-																setIsMinimumOptions={setIsMinimumOptions}
-																setHasUnsavedChanges={setDirty}
-															/>
-														)}
-														<Tooltip title='Remove'>
-															<IconButton
-																onClick={() =>
-																	setLessonState((prev) => {
-																		const nextQuestions = (prev.questions || []).filter((item) => item._id !== question._id);
-																		const questionScores = { ...(prev.questionScores || {}) };
-																		delete questionScores[question._id];
-																		return { ...prev, questions: nextQuestions, questionIds: nextQuestions.map((item) => item._id), questionScores };
-																	})
-																}>
-																<Delete fontSize='small' />
-															</IconButton>
-														</Tooltip>
-														<ScoreBox typeName={typeName} score={score} question={question} onChange={(next) => setScore(question._id, next)} />
+							<Box sx={{ mb: isMobileSize ? '1rem' : '1.5rem' }}>
+								<Reorder.Group
+									axis='y'
+									values={questions}
+									onReorder={(next) => {
+										if (!canEdit) return;
+										setEditOpen([]);
+										setCloneOpen([]);
+										setLessonState((prev) => ({ ...prev, questions: next, questionIds: next.map((question) => question._id) }));
+									}}>
+									{questions.map((question, index) => {
+										const typeName = fetchQuestionTypeName(question);
+										const score = lesson.questionScores?.[question._id];
+										return (
+											<Reorder.Item key={question._id} value={question} style={{ listStyle: 'none' }}>
+												<Box
+													sx={{
+														display: 'flex',
+														alignItems: 'center',
+														height: '3rem',
+														width: '100%',
+														margin: '1rem 0',
+														borderRadius: '0.25rem',
+														boxShadow: '0.1rem 0 0.3rem 0.2rem rgba(0, 0, 0, 0.2)',
+														cursor: canEdit ? 'pointer' : 'default',
+													}}>
+													<Box
+														sx={{
+															height: '3rem',
+															width: '2rem',
+															display: 'flex',
+															alignItems: 'center',
+															justifyContent: 'center',
+															flexShrink: 0,
+															borderRadius: '0.25rem 0 0 0.25rem',
+															backgroundColor: theme.bgColor?.secondary,
+														}}>
+														<Typography
+															variant='subtitle2'
+															component='span'
+															sx={{
+																fontWeight: 700,
+																fontSize: isMobileSize ? '0.8rem' : '0.95rem',
+																lineHeight: 1,
+																color: 'text.primary',
+															}}>
+															{index + 1}
+														</Typography>
 													</Box>
-												)}
-											</Box>
-										</Reorder.Item>
-									);
-								})}
-							</Reorder.Group>
+													<Box
+														sx={{
+															display: 'flex',
+															justifyContent: 'space-between',
+															alignItems: 'center',
+															width: '100%',
+															margin: '0 1rem',
+														}}>
+														<Box sx={{ width: '35%' }}>
+															<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.7rem' : '0.85rem' }}>
+																{truncateText(stripHtml(question.question), isMobileSize ? 20 : 45)}
+															</Typography>
+														</Box>
+														<Box sx={{ display: 'flex', alignItems: 'center' }}>
+															<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.7rem' : '0.85rem' }}>
+																{typeName}
+															</Typography>
+														</Box>
+														{canEdit && (
+															<Box sx={{ display: 'flex', alignItems: 'center' }}>
+																<Tooltip title='Clone' placement='top' arrow>
+																	<IconButton onClick={() => setCloneOpen((current) => { const next = [...current]; next[index] = true; return next; })}>
+																		<FileCopy fontSize='small' sx={{ fontSize: isMobileSize ? '1rem' : undefined }} />
+																	</IconButton>
+																</Tooltip>
+																<CustomDialog
+																	openModal={!!cloneOpen[index]}
+																	closeModal={() => setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; })}
+																	title='Clone Question'
+																	content='Are you sure you want to clone the question?'
+																	maxWidth='xs'>
+																	<CustomDialogActions
+																		onCancel={() => setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; })}
+																		onSubmit={() => {
+																			const copy: QuestionInterface = { ...question, _id: generateUniqueId('temp_question_id_'), clonedFromId: question._id };
+																			setLessonState((prev) => {
+																				const nextQuestions = [...(prev.questions || [])];
+																				nextQuestions.splice(index + 1, 0, copy);
+																				const questionScores = { ...(prev.questionScores || {}), [copy._id]: prev.questionScores?.[question._id] ?? defaultScoreFor(copy) };
+																				return { ...prev, questions: nextQuestions, questionIds: nextQuestions.map((item) => item._id), questionScores };
+																			});
+																			setCloneOpen((current) => { const next = [...current]; next[index] = false; return next; });
+																		}}
+																		submitBtnText='Clone'
+																		actionSx={{ mb: '0.5rem' }}
+																	/>
+																</CustomDialog>
+																<Tooltip title='Edit' placement='top' arrow>
+																	<IconButton
+																		onClick={() => {
+																			setOptions(question.options || ['']);
+																			setCorrectAnswer(question.correctAnswer || '');
+																			setCorrectAnswerIndex((question.options || []).indexOf(question.correctAnswer));
+																			setEditOpen((current) => { const next = [...current]; next[index] = true; return next; });
+																		}}>
+																		<Edit fontSize='small' sx={{ fontSize: isMobileSize ? '1rem' : undefined, ml: isMobileSize ? '-0.75rem' : undefined }} />
+																	</IconButton>
+																</Tooltip>
+																{editOpen[index] && (
+																	<AdminLessonEditPageEditQuestionDialog
+																		lessonType={LessonType.QUIZ}
+																		question={question}
+																		correctAnswerIndex={correctAnswerIndex}
+																		index={index}
+																		options={options}
+																		correctAnswer={correctAnswer}
+																		questionType={typeName}
+																		isMinimumOptions={isMinimumOptions}
+																		isDuplicateOption={isDuplicateOption}
+																		singleLessonBeforeSave={lesson}
+																		setSingleLessonBeforeSave={setLessonState}
+																		setIsLessonUpdated={setDirty}
+																		handleCorrectAnswerChange={handleCorrectAnswerChange}
+																		setCorrectAnswerIndex={setCorrectAnswerIndex}
+																		handleOptionChange={handleOptionChange}
+																		closeQuestionEditModal={(questionIndex) => setEditOpen((current) => { const next = [...current]; next[questionIndex] = false; return next; })}
+																		setIsQuestionUpdated={setQuestionTracks}
+																		editQuestionModalOpen={editOpen}
+																		addOption={addOption}
+																		removeOption={removeOption}
+																		setCorrectAnswer={setCorrectAnswer}
+																		setIsDuplicateOption={setIsDuplicateOption}
+																		setIsMinimumOptions={setIsMinimumOptions}
+																		setHasUnsavedChanges={setDirty}
+																	/>
+																)}
+																<Tooltip title='Remove' placement='top' arrow>
+																	<IconButton
+																		onClick={() =>
+																			setLessonState((prev) => {
+																				const nextQuestions = (prev.questions || []).filter((item) => item._id !== question._id);
+																				const questionScores = { ...(prev.questionScores || {}) };
+																				delete questionScores[question._id];
+																				return { ...prev, questions: nextQuestions, questionIds: nextQuestions.map((item) => item._id), questionScores };
+																			})
+																		}>
+																		<Delete fontSize='small' sx={{ fontSize: isMobileSize ? '1rem' : undefined, ml: isMobileSize ? '-0.75rem' : undefined }} />
+																	</IconButton>
+																</Tooltip>
+																<ScoreBox typeName={typeName} score={score} question={question} isMobileSize={isMobileSize} onChange={(next) => setScore(question._id, next)} />
+															</Box>
+														)}
+													</Box>
+												</Box>
+											</Reorder.Item>
+										);
+									})}
+								</Reorder.Group>
+							</Box>
 						)}
 					</Box>
 
@@ -1121,6 +1322,29 @@ const AdminTestEditPage = () => {
 					{error}
 				</Alert>
 			</Snackbar>
+			<FieldEditorDialog
+				isOpen={fieldEditorOpen}
+				onClose={() => setFieldEditorOpen(false)}
+				fieldToEdit={fieldToEdit as FeedbackFormField | null}
+				allowEmail
+				lockedType={fieldToEdit?.identity === 'name' || fieldToEdit?.identity === 'email'}
+				forceRequired={fieldToEdit?.identity === 'name' || fieldToEdit?.identity === 'email'}
+				onSave={(field) => {
+					const identity = fieldToEdit?.identity || '';
+					const nextField: TestParticipantField = {
+						...field,
+						type: identity === 'email' ? 'email' : identity === 'name' ? 'text' : (field.type as TestParticipantField['type']),
+						required: identity ? true : field.required,
+						identity,
+						order: fieldToEdit?.order ?? participantFields.length,
+					};
+					setParticipantFields((current) => {
+						if (!fieldToEdit) return [...current, nextField];
+						return current.map((item) => (item.fieldId === fieldToEdit.fieldId ? { ...nextField, fieldId: item.fieldId } : item));
+					});
+					setDirty(true);
+				}}
+			/>
 			<CustomDialog openModal={previewOpen} closeModal={() => { setPreviewOpen(false); setPreviewQuestion(null); }} titleSx={{ paddingTop: '0.5rem' }}>
 				<QuestionDialogContentNonEdit question={previewQuestion} singleLessonBeforeSave={lesson} />
 			</CustomDialog>
@@ -1155,11 +1379,13 @@ const ScoreBox = ({
 	typeName,
 	score,
 	question,
+	isMobileSize,
 	onChange,
 }: {
 	typeName: string;
 	score?: number | { total?: number; perBlank?: number; perMatch?: number };
 	question: QuestionInterface;
+	isMobileSize: boolean;
 	onChange: (score: number | { total: number; perBlank?: number; perMatch?: number }) => void;
 }) => {
 	const isBlank = typeName === QuestionType.FITB_TYPING || typeName === QuestionType.FITB_DRAG_DROP;
@@ -1170,29 +1396,54 @@ const ScoreBox = ({
 			? (score as { perMatch?: number } | undefined)?.perMatch
 			: typeof score === 'number'
 				? score
-				: undefined;
+				: typeof score === 'object' && score !== null
+					? score.total
+					: undefined;
 	const count = isBlank ? question.blankValuePairs?.length || 0 : isMatch ? question.matchingPairs?.length || 0 : 0;
+	const fieldSx = {
+		'width': isMobileSize ? '3rem' : '3.75rem',
+		'mb': '-0.15rem',
+		'ml': '0.15rem',
+		'mr': isBlank || isMatch ? 0 : '0.4rem',
+		'& .MuiInputBase-input': {
+			textAlign: 'center',
+		},
+	};
 	return (
-		<Box sx={{ display: 'flex', alignItems: 'center', mr: 1 }}>
-			<CustomTextField
-				type='text'
-				value={per !== undefined && per !== null ? String(per) : ''}
-				required={false}
-				size='small'
-				sx={{ width: '3.75rem', '& .MuiInputBase-input': { textAlign: 'center' } }}
-				onChange={(event) => {
-					const digits = event.target.value.replace(/[^0-9]/g, '');
-					const value = digits === '' ? 0 : parseInt(digits, 10);
-					if (isBlank) onChange({ perBlank: value, total: value * count });
-					else if (isMatch) onChange({ perMatch: value, total: value * count });
-					else onChange(value);
-				}}
-			/>
-			{(isBlank || isMatch) && (
-				<Tooltip title={`${isBlank ? 'Points per blank' : 'Points per match'} (Total: ${(per || 0) * count})`}>
-					<InfoOutlined sx={{ fontSize: '0.9rem', ml: 0.5, color: 'text.secondary' }} />
-				</Tooltip>
-			)}
+		<Box sx={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+			<Box sx={{ display: 'flex', alignItems: 'center', gap: isBlank || isMatch ? '0.25rem' : 0 }}>
+				<CustomTextField
+					type='text'
+					value={per !== undefined && per !== null ? String(per) : ''}
+					required
+					size='small'
+					sx={fieldSx}
+					onKeyDown={(event) => {
+						if (
+							[8, 9, 27, 13, 46].indexOf(event.keyCode) !== -1 ||
+							(event.keyCode === 65 && event.ctrlKey === true) ||
+							(event.keyCode >= 35 && event.keyCode <= 39) ||
+							(event.keyCode >= 48 && event.keyCode <= 57 && !event.shiftKey) ||
+							(event.keyCode >= 96 && event.keyCode <= 105)
+						) {
+							return;
+						}
+						event.preventDefault();
+					}}
+					onChange={(event) => {
+						const digits = event.target.value.replace(/[^0-9]/g, '');
+						const value = digits === '' ? 0 : parseInt(digits, 10);
+						if (isBlank) onChange({ perBlank: value, total: value * count });
+						else if (isMatch) onChange({ perMatch: value, total: value * count });
+						else onChange(value);
+					}}
+				/>
+				{(isBlank || isMatch) && (
+					<Tooltip title={`${isBlank ? 'Points per blank' : 'Points per match'} (Total: ${(per || 0) * count} points)`} placement='top' arrow>
+						<InfoOutlined sx={{ fontSize: '0.9rem', mr: '-0.75rem', color: theme.palette.text.secondary, cursor: 'help' }} />
+					</Tooltip>
+				)}
+			</Box>
 		</Box>
 	);
 };

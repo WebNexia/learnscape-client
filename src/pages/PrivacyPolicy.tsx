@@ -4,14 +4,7 @@ import { useContext, useState, useEffect } from 'react';
 import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import LandingPageLayout from '../components/landingPage/LandingPageLayout';
 import theme from '../themes';
-import {
-	COMPANY_ADDRESS,
-	COMPANY_BRAND,
-	COMPANY_NAME,
-	COMPANY_REGISTRATION_EN,
-	COMPANY_REGISTRATION_TR,
-	formatLegalLastUpdated,
-} from '../constants/legalConstants';
+import { formatLegalLastUpdated } from '../constants/legalConstants';
 import { SEO } from '../components/seo';
 import { PUBLIC_PAGE_META } from '../seo/publicPageMeta';
 
@@ -40,10 +33,6 @@ const PrivacyPolicy = () => {
 		tr: {
 			title: 'Gizlilik Politikası',
 			subtitle: 'Aden Academy',
-			business: `İşletme: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_TR,
-			brand: `Marka: ${COMPANY_BRAND}`,
 			lastUpdated: 'Son Güncelleme:',
 			section1Title: '1. Giriş',
 			section1Content:
@@ -55,7 +44,7 @@ const PrivacyPolicy = () => {
 			section1Acceptance: 'Platformu kullanarak bu politikayı kabul etmiş sayılırsınız.',
 			section2Title: '2. Veri Sorumlusu',
 			section2Content:
-				'Kişisel verilerinizin veri sorumlusu NEXTEDU LTD\'dir (Aden Academy markası altında faaliyet göstermektedir). İngiltere ve Galler\'de kayıtlıdır.',
+				'Kişisel verilerinizin veri sorumlusu Aden Academy\'dir.',
 			section2Note: 'Veri koruma talepleriniz için aşağıdaki iletişim bilgilerini kullanabilirsiniz.',
 			section3Title: '3. Toplanan Veriler',
 			section3Content:
@@ -290,16 +279,11 @@ const PrivacyPolicy = () => {
 				'Platformu kullanmaya devam etmeniz, güncellenmiş politikayı kabul ettiğiniz anlamına gelir.',
 			section15Title: '15. İletişim',
 			section15Content: 'Kişisel verilerinizle ilgili talepleriniz için:',
-			contactName: 'Aden Academy (NEXTEDU LTD)',
-			contactAddress: COMPANY_ADDRESS,
+			contactName: 'Aden Academy',
 		},
 		en: {
 			title: 'Privacy Policy',
 			subtitle: 'Aden Academy',
-			business: `Business: ${COMPANY_NAME}`,
-			address: COMPANY_ADDRESS,
-			registration: COMPANY_REGISTRATION_EN,
-			brand: `Brand: ${COMPANY_BRAND}`,
 			lastUpdated: 'Last Updated:',
 			section1Title: '1. Introduction',
 			section1Content:
@@ -311,7 +295,7 @@ const PrivacyPolicy = () => {
 			section1Acceptance: 'By using the platform, you are deemed to have accepted this policy.',
 			section2Title: '2. Data Controller',
 			section2Content:
-				'The data controller of your personal data is NEXTEDU LTD (operating under the Aden Academy brand). It is registered in England and Wales.',
+				'The data controller of your personal data is Aden Academy.',
 			section2Note: 'You may use the contact details below for data protection requests.',
 			section3Title: '3. Data Collected',
 			section3Content:
@@ -546,8 +530,7 @@ const PrivacyPolicy = () => {
 				'Your continued use of the platform constitutes acceptance of the updated policy.',
 			section15Title: '15. Contact',
 			section15Content: 'For requests regarding your personal data:',
-			contactName: 'Aden Academy (NEXTEDU LTD)',
-			contactAddress: COMPANY_ADDRESS,
+			contactName: 'Aden Academy',
 		},
 	};
 
@@ -619,20 +602,8 @@ const PrivacyPolicy = () => {
 						{currentContent.title}
 					</Typography>
 
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem' }}>
-						{currentContent.subtitle}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem' }}>
-						{currentContent.business}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem' }}>
-						{currentContent.address}
-					</Typography>
-					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '0.25rem' }}>
-						{currentContent.registration}
-					</Typography>
 					<Typography variant='body2' sx={{ ...bodySx, textAlign: 'center', mb: '1rem' }}>
-						{currentContent.brand}
+						{currentContent.subtitle}
 					</Typography>
 
 					<Typography variant='body2' sx={{ ...bodySx, mb: '2rem' }}>
@@ -772,7 +743,6 @@ const PrivacyPolicy = () => {
 					<Typography variant='h6' sx={headingSx}>{currentContent.section15Title}</Typography>
 					<Typography variant='body2' sx={bodySx}>{currentContent.section15Content}</Typography>
 					<Typography variant='body2' sx={bodySx}>{currentContent.contactName}</Typography>
-					<Typography variant='body2' sx={bodySx}>{currentContent.contactAddress}</Typography>
 					<Typography variant='body2' sx={{ ...bodySx, mb: '2rem' }}>
 						<a href={`mailto:${CONTACT_EMAIL}`} style={{ color: theme.palette.primary.main, textDecoration: 'underline', fontFamily: fontFamilyLandingPage }}>
 							{CONTACT_EMAIL}

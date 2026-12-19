@@ -8,6 +8,33 @@ export interface TestQuestionSummary {
 	matchCount: number;
 }
 
+export type TestParticipantFieldType = 'text' | 'email' | 'textarea' | 'rating' | 'multiple-choice' | 'checkbox' | 'date';
+
+export interface TestParticipantField {
+	fieldId: string;
+	type: TestParticipantFieldType;
+	label: string;
+	placeholder?: string;
+	required?: boolean;
+	options?: string[];
+	minRating?: number;
+	maxRating?: number;
+	order: number;
+	identity?: '' | 'name' | 'email';
+}
+
+export interface TestParticipantResponse {
+	fieldId: string;
+	label: string;
+	type: string;
+	value: string | number | string[];
+}
+
+export const defaultParticipantFields = (): TestParticipantField[] => [
+	{ fieldId: 'participant-name', type: 'text', label: 'Name', required: true, order: 0, identity: 'name' },
+	{ fieldId: 'participant-email', type: 'email', label: 'Email', required: true, order: 1, identity: 'email' },
+];
+
 export interface CourseTestRecord {
 	_id: string;
 	orgId: string;
@@ -20,6 +47,7 @@ export interface CourseTestRecord {
 	allowOtherInstructorsToGrade: boolean;
 	questionIds: string[];
 	questionScores: Record<string, number | { total?: number; perBlank?: number; perMatch?: number }>;
+	participantFields?: TestParticipantField[];
 	text?: string;
 	videoUrl?: string;
 	documentIds?: string[];
@@ -62,6 +90,7 @@ export interface TestResultQuestion {
 	questionId: string;
 	question: string;
 	questionTypeName: string;
+	imageUrl?: string;
 	yourAnswer: string;
 	audioRecordUrl?: string;
 	videoRecordUrl?: string;
@@ -83,3 +112,9 @@ export interface CourseTestSlot {
 	slug: string;
 	submission: { resultToken: string; resultsReleased: boolean } | null;
 }
+
+export const courseTestIdsOf = (course?: { testIds?: string[] | null; preTestId?: string | null; postTestId?: string | null } | null) => {
+	const listed = (course?.testIds || []).filter(Boolean);
+	if (listed.length) return listed;
+	return [course?.preTestId, course?.postTestId].filter((id): id is string => Boolean(id));
+};

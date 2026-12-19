@@ -9,6 +9,7 @@ import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import DocumentViewer from '../components/documents/DocumentViewer';
 import { getVideoThumbnailUrl } from '../utils/videoUrlUtils';
 import { useStaffCoursePreview } from '../hooks/useStaffCoursePreview';
+import CourseTestsSection from '../components/userCourses/CourseTestsSection';
 import { useAuth } from '../hooks/useAuth';
 import theme from '../themes';
 
@@ -129,6 +130,7 @@ const StaffCoursePreviewPage = () => {
 						fromHomePage={false}
 						backToCoursesPath={coursesListPath}
 					/>
+					<CourseTestsSection courseId={courseId || ''} userCourseId='' preview />
 					<Chapters
 						course={activeCourse}
 						isEnrolledStatus={true}

@@ -1,12 +1,4 @@
-export const LEGAL_LAST_UPDATED = '2026-09-13';
-
-export const COMPANY_NAME = 'NEXTEDU LTD';
-export const COMPANY_NUMBER = '16823566';
-export const COMPANY_ADDRESS = '124 City Road, London EC1V 2NX, England';
-export const COMPANY_BRAND = 'Aden Academy';
-
-export const COMPANY_REGISTRATION_EN = `Registered in England & Wales | Company No. ${COMPANY_NUMBER}`;
-export const COMPANY_REGISTRATION_TR = `İngiltere ve Galler'de kayıtlı | Şirket No: ${COMPANY_NUMBER}`;
+export const LEGAL_LAST_UPDATED = '2026-12-19';
 
 export function formatLegalLastUpdated(locale: 'tr' | 'en'): string {
 	return new Date(LEGAL_LAST_UPDATED).toLocaleDateString(locale === 'tr' ? 'tr-TR' : 'en-GB', {

@@ -51,27 +51,8 @@ const Footer = () => {
 								fontSize: responsiveStyles.typography.body2,
 								fontFamily: fontFamilyLandingPage,
 							}}>
-							Aden Academy operated by NEXTEDU LTD
+							Aden Academy
 						</Typography>
-						<Typography
-							variant='body2'
-							sx={{
-								color: theme.textColor?.common.main,
-								fontSize: { xs: '0.65rem', sm: '0.85rem', md: '0.9rem' },
-								fontFamily: fontFamilyLandingPage,
-							}}>
-							124 City Road
-						</Typography>
-						<Typography
-							variant='body2'
-							sx={{
-								color: theme.textColor?.common.main,
-								fontSize: { xs: '0.65rem', sm: '0.85rem', md: '0.9rem' },
-								fontFamily: fontFamilyLandingPage,
-							}}>
-							EC1V 2NX, London
-						</Typography>
-
 
 						<Box
 							component='a'
