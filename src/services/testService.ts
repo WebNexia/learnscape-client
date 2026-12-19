@@ -1,5 +1,5 @@
 import axios from '@utils/axiosInstance';
-import { CourseTestRecord, CourseTestSlot, LearnerTestQuestion, TestAnswerDraft, TestResultQuestion } from '../interfaces/test';
+import { CourseTestRecord, CourseTestSlot, LearnerTestQuestion, TestAnswerDraft, TestParticipantField, TestParticipantResponse, TestResultQuestion } from '../interfaces/test';
 
 const base = () => import.meta.env.VITE_SERVER_BASE_URL as string;
 
@@ -40,6 +40,7 @@ export const testService = {
 				testTitle: string;
 				participantName: string;
 				participantEmail: string;
+				participantResponses?: TestParticipantResponse[];
 				resultsReleased: boolean;
 				teacherFeedback: string;
 				draftTeacherFeedback: string;
@@ -49,7 +50,9 @@ export const testService = {
 	saveDraft: (submissionId: string, body: Record<string, unknown>) =>
 		axios.patch(`${base()}/tests/submissions/${submissionId}`, body),
 	release: (submissionId: string, body: Record<string, unknown>) =>
-		axios.post(`${base()}/tests/submissions/${submissionId}/release`, body),
+		axios.post<{ data: { resultsReleased: boolean; emailSent?: boolean; emailError?: string } }>(`${base()}/tests/submissions/${submissionId}/release`, body),
+	previewReport: (submissionId: string, body: Record<string, unknown>) =>
+		axios.post<Blob>(`${base()}/tests/submissions/${submissionId}/report`, body, { responseType: 'blob' }),
 	publicTest: (slug: string) =>
 		axios.get<{
 			data: {
@@ -61,12 +64,13 @@ export const testService = {
 				documents?: { name: string; documentUrl: string }[];
 				slug: string;
 				questions: LearnerTestQuestion[];
+				participantFields?: TestParticipantField[];
 			};
 		}>(`${base()}/tests/public/${slug}`),
-	submitPublic: (slug: string, body: { participantName: string; participantEmail: string; answers: TestAnswerDraft[] }) =>
+	submitPublic: (slug: string, body: { participantName: string; participantEmail: string; participantResponses: { fieldId: string; value: string | number | string[] }[]; answers: TestAnswerDraft[] }) =>
 		axios.post<{ data: { resultToken: string; slug: string } }>(`${base()}/tests/public/${slug}/submit`, body),
 	courseSummary: (courseId: string) =>
-		axios.get<{ data: { pre: CourseTestSlot | null; post: CourseTestSlot | null } }>(`${base()}/tests/course/${courseId}/summary`),
+		axios.get<{ data: { tests: CourseTestSlot[] } }>(`${base()}/tests/course/${courseId}/summary`),
 	courseTest: (courseId: string, userCourseId: string, testId: string) =>
 		axios.get<{
 			data: {
@@ -78,18 +82,25 @@ export const testService = {
 				documents?: { name: string; documentUrl: string }[];
 				slug: string;
 				questions: LearnerTestQuestion[];
+				participantFields?: TestParticipantField[];
 				submission: { resultToken: string; resultsReleased: boolean } | null;
 			};
 		}>(`${base()}/tests/course/${courseId}/user-course/${userCourseId}/test/${testId}`),
-	submitCourse: (courseId: string, userCourseId: string, testId: string, answers: TestAnswerDraft[]) =>
+	submitCourse: (
+		courseId: string,
+		userCourseId: string,
+		testId: string,
+		answers: TestAnswerDraft[],
+		participantResponses: { fieldId: string; value: string | number | string[] }[] = []
+	) =>
 		axios.post<{ data: { resultToken: string; slug: string } }>(
 			`${base()}/tests/course/${courseId}/user-course/${userCourseId}/test/${testId}/submit`,
-			{ answers }
+			{ answers, participantResponses }
 		),
 	result: (token: string) =>
 		axios.get<{
 			data: {
-				status: 'pending' | 'released';
+				status: 'released';
 				title: string;
 				slug: string;
 				participantName: string;

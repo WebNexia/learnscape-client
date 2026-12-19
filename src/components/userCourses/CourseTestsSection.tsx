@@ -5,52 +5,73 @@ import CustomSubmitButton from '../forms/customButtons/CustomSubmitButton';
 import { CourseTestSlot } from '../../interfaces/test';
 import { testService } from '../../services/testService';
 
-const CourseTestsSection = ({ courseId, userCourseId }: { courseId: string; userCourseId: string }) => {
+const CourseTestsSection = ({
+	courseId,
+	userCourseId,
+	preview = false,
+}: {
+	courseId: string;
+	userCourseId: string;
+	preview?: boolean;
+}) => {
 	const navigate = useNavigate();
-	const [pre, setPre] = useState<CourseTestSlot | null>(null);
-	const [post, setPost] = useState<CourseTestSlot | null>(null);
+	const [tests, setTests] = useState<CourseTestSlot[]>([]);
+	const [error, setError] = useState('');
 
 	useEffect(() => {
+		if (!courseId) return;
 		void testService
 			.courseSummary(courseId)
 			.then((response) => {
-				setPre(response.data.data.pre);
-				setPost(response.data.data.post);
+				setTests(response.data.data.tests || []);
+				setError('');
 			})
 			.catch(() => {
-				setPre(null);
-				setPost(null);
+				setTests([]);
+				setError('Course tests could not be loaded.');
 			});
 	}, [courseId]);
 
-	if (!pre && !post) return null;
+	if (!tests.length && !error) return null;
 
-	const open = (slot: CourseTestSlot) => {
-		if (slot.submission?.resultToken) {
-			navigate(`/test/${slot.slug}/r/${slot.submission.resultToken}`);
+	const openTest = (slot: CourseTestSlot) => {
+		if (preview) {
+			navigate(`/test/${slot.slug}`);
 			return;
 		}
 		navigate(`/course/${courseId}/userCourseId/${userCourseId}/test/${slot.testId}`);
 	};
 
-	const card = (label: string, slot: CourseTestSlot | null) => {
-		if (!slot) return null;
-		const status = !slot.submission ? 'Start' : slot.submission.resultsReleased ? 'View result' : 'In review';
-		return (
-			<Box key={label} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, minWidth: 220 }}>
-				<Typography variant='overline'>{label}</Typography>
-				<Typography sx={{ mb: 1 }}>{slot.title}</Typography>
-				<CustomSubmitButton type='button' onClick={() => open(slot)}>
-					{status}
-				</CustomSubmitButton>
-			</Box>
-		);
-	};
-
 	return (
-		<Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', width: '85%', mt: '1.5rem' }}>
-			{card('Pre-test', pre)}
-			{card('Post-test', post)}
+		<Box sx={{ width: '85%', mt: '1.5rem' }}>
+			<Typography variant='h6' sx={{ mb: 1, fontSize: '1rem' }}>
+				Course tests
+			</Typography>
+			{error && <Typography sx={{ color: 'error.main', mb: 1 }}>{error}</Typography>}
+			<Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+				{tests.map((slot) => {
+					const released = slot.submission?.resultsReleased === true && Boolean(slot.submission.resultToken);
+					const resultPath = released ? `/test/${slot.slug}/r/${slot.submission?.resultToken}` : '';
+					const startLabel = preview ? 'Open Test' : slot.submission ? 'In review' : 'Start';
+					return (
+						<Box key={slot.testId} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, minWidth: 220, maxWidth: 420, backgroundColor: '#fff' }}>
+							<Typography sx={{ mb: 1, fontWeight: 600 }}>{slot.title}</Typography>
+							<Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+								{(!released || preview) && (
+									<CustomSubmitButton type='button' onClick={() => openTest(slot)}>
+										{startLabel}
+									</CustomSubmitButton>
+								)}
+								{resultPath && (
+									<CustomSubmitButton type='button' onClick={() => navigate(resultPath)}>
+										See Result
+									</CustomSubmitButton>
+								)}
+							</Box>
+						</Box>
+					);
+				})}
+			</Box>
 		</Box>
 	);
 };

@@ -82,7 +82,7 @@ const AdminTests = () => {
 			<Box sx={{ width: '92%', mt: '1.5rem' }}>
 				<Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, gap: 2 }}>
 					<Typography sx={{ maxWidth: 640 }}>
-						Tests are separate from lessons. Publish one, then attach it to a course as a pre-test or post-test, or share its link on its own.
+						Tests are separate from lessons. Publish one, then attach it to a course, or share its link on its own.
 					</Typography>
 					<CustomSubmitButton type='button' onClick={() => setCreateOpen(true)}>
 						New test

@@ -504,9 +504,9 @@ const QuizQuestion = ({
 			}}>
 			<form style={{ width: '100%' }}>
 				<FormControl sx={{ width: '100%' }} variant='standard'>
-					<QuestionMedia question={question} />
+					<QuestionMedia question={question} compactTop={Boolean(onExternalQuizSubmit)} />
 					{!isFITBDragDrop && !isFITBTyping && (
-						<QuestionText question={question} questionNumber={questionNumber} enableWordAssist={isWordAssistEnabledForQuizReview} />
+						<QuestionText question={question} questionNumber={questionNumber} enableWordAssist={isWordAssistEnabledForQuizReview} compactTop={Boolean(onExternalQuizSubmit)} />
 					)}
 
 					{isOpenEndedQuestion && (
@@ -702,8 +702,9 @@ const QuizQuestion = ({
 								display: 'flex',
 								justifyContent: 'center',
 								width: '100%',
-								margin:
-									question.imageUrl || question.videoUrl
+								margin: onExternalQuizSubmit
+									? '1.25rem auto 0 auto'
+									: question.imageUrl || question.videoUrl
 										? '3rem auto 0 auto'
 										: isSmallMobileLandscape || isSmallMobilePortrait || isMobilePortrait || isMobileLandscape
 											? '6.5rem auto 0 auto'
@@ -728,6 +729,7 @@ const QuizQuestion = ({
 								userBlankValuePairsAfterSubmission={userBlankValuePairsAfterSubmission}
 								lessonType={lessonType}
 								enableWordAssist={isWordAssistEnabledForQuizReview}
+								compactTop={Boolean(onExternalQuizSubmit)}
 							/>
 						</Box>
 					)}
@@ -740,8 +742,9 @@ const QuizQuestion = ({
 								justifyContent: 'center',
 								alignItems: 'center',
 								width: '100%',
-								margin:
-									question.imageUrl || question.videoUrl
+								margin: onExternalQuizSubmit
+									? '1.25rem auto 0 auto'
+									: question.imageUrl || question.videoUrl
 										? '3rem auto 0 auto'
 										: isSmallMobileLandscape || isSmallMobilePortrait || isMobilePortrait || isMobileLandscape
 											? '6.5rem auto 0 auto'
@@ -766,6 +769,7 @@ const QuizQuestion = ({
 								userBlankValuePairsAfterSubmission={userBlankValuePairsAfterSubmission}
 								lessonType={lessonType}
 								enableWordAssist={isWordAssistEnabledForQuizReview}
+								compactTop={Boolean(onExternalQuizSubmit)}
 							/>
 						</Box>
 					)}
@@ -1094,14 +1098,14 @@ const QuizQuestion = ({
 							: isLessonCompleted && isLastQuestion && awaitingChapterRelease
 								? 'Next chapter is not open yet'
 								: isCompletingCourse
-								? 'Complete Course'
-								: isLessonCompleted && isLastQuestion
-									? 'Next Lesson'
-									: isCompletingLesson
-										? onExternalQuizSubmit
-											? 'Submit test'
-											: 'Submit Quiz'
-										: ''
+									? 'Complete Course'
+									: isLessonCompleted && isLastQuestion
+										? 'Next Lesson'
+										: isCompletingLesson
+											? onExternalQuizSubmit
+												? 'Submit test'
+												: 'Submit Quiz'
+											: ''
 					}
 					placement='top'
 					arrow>
@@ -1184,9 +1188,7 @@ const QuizQuestion = ({
 							disableDismiss={userQuizAnswersUploading}>
 							<DialogContent>
 								<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', lineHeight: 1.8, }}>
-									{onExternalQuizSubmit
-										? 'Are you sure you want to submit the test? You will not have another chance. Your score stays hidden until an instructor sends the result.'
-										: 'Are you sure you want to submit the quiz? You will not have another chance.'}
+									Are you sure you want to submit the test?
 								</Typography>
 								{externalSubmitError && (
 									<Typography variant='body2' sx={{ mt: 1, color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>

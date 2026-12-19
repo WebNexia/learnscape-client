@@ -2,12 +2,12 @@ import { FormEvent, useContext, useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, IconButton, Link, Tooltip, Typography } from '@mui/material';
 import { KeyboardBackspaceOutlined, NotListedLocation } from '@mui/icons-material';
-import CustomTextField from '../components/forms/customFields/CustomTextField';
 import CustomSubmitButton from '../components/forms/customButtons/CustomSubmitButton';
+import TestParticipantFields, { participantFieldsReady, ParticipantFieldValues } from '../components/userCourses/TestParticipantFields';
 import Questions from '../components/userCourses/Questions';
 import QuizQuestionsMap from '../components/userCourses/QuizQuestionsMap';
 import { QuestionInterface } from '../interfaces/question';
-import { LearnerTestQuestion } from '../interfaces/test';
+import { defaultParticipantFields, LearnerTestQuestion, TestParticipantField } from '../interfaces/test';
 import { QuizQuestionAnswer } from './LessonPage';
 import { UserQuestionData } from '../hooks/useFetchUserQuestion';
 import { LessonType } from '../interfaces/enums';
@@ -71,10 +71,12 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 	const [userQuizAnswers, setUserQuizAnswers] = useState<QuizQuestionAnswer[]>([]);
 	const [isQuizInProgress, setIsQuizInProgress] = useState(false);
 	const [started, setStarted] = useState(false);
+	const [showInstructions, setShowInstructions] = useState(false);
 	const [mapOpen, setMapOpen] = useState(false);
-	const [name, setName] = useState('');
-	const [email, setEmail] = useState('');
+	const [participantFields, setParticipantFields] = useState<TestParticipantField[]>(defaultParticipantFields());
+	const [fieldValues, setFieldValues] = useState<ParticipantFieldValues>({});
 	const [existingToken, setExistingToken] = useState('');
+	const [alreadySubmitted, setAlreadySubmitted] = useState(false);
 	const [error, setError] = useState('');
 	const [loading, setLoading] = useState(true);
 
@@ -90,9 +92,18 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 					setVideoUrl(data.videoUrl || '');
 					setMaterials(data.documents || []);
 					setQuestions((data.questions || []).map(toQuizQuestion));
+					setParticipantFields(data.participantFields?.length ? data.participantFields : defaultParticipantFields());
 					setTestSlug(data.slug);
 					const saved = window.localStorage.getItem(storedTokenKey(data.slug));
-					if (saved) setExistingToken(saved);
+					if (saved) {
+						setAlreadySubmitted(true);
+						try {
+							const result = await testService.result(saved);
+							if (result.data.data.status === 'released') setExistingToken(saved);
+						} catch {
+							// The result stays closed until the instructor submits the grade.
+						}
+					}
 				}
 				if (mode === 'course' && courseId && userCourseId && testId) {
 					const response = await testService.courseTest(courseId, userCourseId, testId);
@@ -103,8 +114,12 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 					setVideoUrl(data.videoUrl || '');
 					setMaterials(data.documents || []);
 					setQuestions((data.questions || []).map(toQuizQuestion));
+					setParticipantFields(data.participantFields?.length ? data.participantFields : defaultParticipantFields());
 					setTestSlug(data.slug);
-					if (data.submission?.resultToken) setExistingToken(data.submission.resultToken);
+					if (data.submission?.resultToken) {
+						setAlreadySubmitted(true);
+						if (data.submission.resultsReleased) setExistingToken(data.submission.resultToken);
+					}
 				}
 			} catch (loadError) {
 				setError(testErrorMessage(loadError, 'This test could not be opened.'));
@@ -124,19 +139,33 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 			audioRecordUrl: answer.audioRecordUrl,
 			videoRecordUrl: answer.videoRecordUrl,
 		}));
+		const askedFields = mode === 'course' ? participantFields.filter((field) => !field.identity) : participantFields;
+		const participantResponses = askedFields.map((field) => ({ fieldId: field.fieldId, value: fieldValues[field.fieldId] ?? (field.type === 'checkbox' ? [] : '') }));
+		const nameField = participantFields.find((field) => field.identity === 'name');
+		const emailField = participantFields.find((field) => field.identity === 'email');
 		const response =
 			mode === 'public'
-				? await testService.submitPublic(testSlug, { participantName: name, participantEmail: email, answers: drafts })
-				: await testService.submitCourse(courseId || '', userCourseId || '', testId || '', drafts);
+				? await testService.submitPublic(testSlug, {
+						participantName: String(fieldValues[nameField?.fieldId || ''] || ''),
+						participantEmail: String(fieldValues[emailField?.fieldId || ''] || ''),
+						participantResponses,
+						answers: drafts,
+					})
+				: await testService.submitCourse(courseId || '', userCourseId || '', testId || '', drafts, participantResponses);
 		const token = response.data.data.resultToken;
 		const resultSlug = response.data.data.slug || testSlug;
 		window.localStorage.setItem(storedTokenKey(resultSlug), token);
-		navigate(`/test/${resultSlug}/r/${token}`);
+		setStarted(false);
+		setIsQuizInProgress(false);
+		setShowInstructions(false);
+		setAlreadySubmitted(true);
 	};
 
 	const goBack = () => {
 		if (started) {
 			setStarted(false);
+			setIsQuizInProgress(false);
+			setShowInstructions(true);
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 			return;
 		}
@@ -145,17 +174,33 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 		}
 	};
 
+	const openInstructions = () => {
+		setShowInstructions(true);
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	};
+
+	const openQuestions = () => {
+		setShowInstructions(false);
+		setStarted(true);
+		setIsQuizInProgress(true);
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	};
+
 	return (
 		<Box
 			sx={{
 				display: 'flex',
 				flexDirection: 'column',
 				alignItems: 'center',
-				backgroundColor: theme.bgColor?.secondary,
+				justifyContent: started ? 'flex-start' : 'center',
+				background: started
+					? theme.bgColor?.secondary
+					: 'radial-gradient(circle at 12% 18%, rgba(20, 184, 166, 0.16) 0%, transparent 42%), radial-gradient(circle at 88% 82%, rgba(1, 67, 90, 0.14) 0%, transparent 46%), linear-gradient(180deg, #f7fbfc 0%, #eef6f8 100%)',
 				minHeight: '100vh',
+				py: started ? 0 : 4,
 				pb: 4,
 			}}>
-			{(started || mode === 'course') && (
+			{(started || (mode === 'course' && !showInstructions)) && (
 				<Box
 					sx={{
 						display: 'flex',
@@ -186,34 +231,131 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 
 			<Box
 				sx={{
-					width: isMobileSize ? '90%' : '60%',
-					mt: started || mode === 'course' ? (isMobileSize ? '3.25rem' : '3.75rem') : 0,
-					minHeight: '70vh',
+					width: started ? (isMobileSize ? '90%' : '60%') : isMobileSize ? '92%' : 'min(520px, 92%)',
+					mt: started || (mode === 'course' && !showInstructions) ? (isMobileSize ? '3.25rem' : '3.75rem') : 0,
+					minHeight: started ? '70vh' : 'auto',
 				}}>
-				{loading && <Typography>Loading test...</Typography>}
+				{loading && <Typography sx={{ textAlign: 'center', mt: 6 }}>Loading test...</Typography>}
 				{error && <Alert severity='error'>{error}</Alert>}
-				{!loading && !error && !started && (
-					<Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, mt: 4 }}>
-						<Box component='img' src={logo} alt='Aden Academy' sx={{ height: isMobileSize ? 72 : 96, width: 'auto' }} />
+				{!loading && !error && !started && !showInstructions && (
+					<Box
+						sx={{
+							display: 'flex',
+							flexDirection: 'column',
+							alignItems: 'center',
+							textAlign: 'center',
+							gap: 2,
+							px: isMobileSize ? 2.5 : 4.5,
+							py: isMobileSize ? 3.5 : 4.5,
+							borderRadius: '24px',
+							backgroundColor: 'rgba(255, 255, 255, 0.92)',
+							border: '1px solid rgba(255, 255, 255, 0.8)',
+							boxShadow: '0 24px 60px rgba(1, 67, 90, 0.12)',
+							backdropFilter: 'blur(8px)',
+						}}>
+						<Box component='img' src={logo} alt='Aden Academy' sx={{ height: isMobileSize ? 64 : 84, width: 'auto' }} />
 						{courseTitle && (
-							<Typography variant='h6' sx={{ fontWeight: 600 }}>
+							<Typography sx={{ fontWeight: 600, color: '#0f766e', letterSpacing: '0.04em', fontSize: isMobileSize ? '0.85rem' : '0.95rem' }}>
 								{courseTitle}
 							</Typography>
 						)}
-						<Typography variant='h5'>{title}</Typography>
+						<Typography
+							variant='h5'
+							sx={{
+								fontWeight: 700,
+								color: '#01435A',
+								fontSize: isMobileSize ? '1.35rem' : '1.7rem',
+								lineHeight: 1.25,
+							}}>
+							{title}
+						</Typography>
+						<Box sx={{ width: 48, height: 4, borderRadius: 99, background: 'linear-gradient(90deg, #14B8A6, #01435A)' }} />
+						{alreadySubmitted && (
+							<Alert severity='info' sx={{ textAlign: 'left' }}>
+								This test has already been submitted. The result will appear after your instructor grades it.
+								{existingToken && (
+									<>
+										{' '}
+										<RouterLink to={`/test/${testSlug}/r/${existingToken}`}>See Result</RouterLink>
+									</>
+								)}
+							</Alert>
+						)}
+						{!alreadySubmitted && mode === 'public' && (
+							<Box
+								component='form'
+								onSubmit={(event: FormEvent) => {
+									event.preventDefault();
+									openInstructions();
+								}}
+								sx={{ display: 'grid', gap: 2, width: '100%', textAlign: 'left', mt: 1 }}>
+								<TestParticipantFields
+									fields={participantFields}
+									values={fieldValues}
+									onChange={(fieldId, value) => setFieldValues((current) => ({ ...current, [fieldId]: value }))}
+								/>
+								<CustomSubmitButton
+									type='submit'
+									fullWidth
+									disabled={!participantFieldsReady(participantFields, fieldValues)}
+									sx={{ height: '2.75rem', fontSize: '0.95rem', borderRadius: '12px', mt: 0.5, width: '100%' }}>
+									Start Test
+								</CustomSubmitButton>
+							</Box>
+						)}
+						{!alreadySubmitted && mode === 'course' && (
+							<Box sx={{ display: 'grid', gap: 2, width: '100%' }}>
+								{participantFields.some((field) => !field.identity) && (
+									<TestParticipantFields
+										fields={participantFields.filter((field) => !field.identity)}
+										values={fieldValues}
+										onChange={(fieldId, value) => setFieldValues((current) => ({ ...current, [fieldId]: value }))}
+									/>
+								)}
+								<CustomSubmitButton
+									type='button'
+									fullWidth
+									disabled={!participantFieldsReady(participantFields.filter((field) => !field.identity), fieldValues)}
+									sx={{ height: '2.75rem', fontSize: '0.95rem', borderRadius: '12px', mt: 0.5, width: '100%' }}
+									onClick={openInstructions}>
+									Start Test
+								</CustomSubmitButton>
+							</Box>
+						)}
+					</Box>
+				)}
+				{!loading && !error && showInstructions && !started && (
+					<Box
+						sx={{
+							display: 'flex',
+							flexDirection: 'column',
+							alignItems: 'center',
+							textAlign: 'center',
+							gap: 2,
+							px: isMobileSize ? 2.5 : 4.5,
+							py: isMobileSize ? 3.5 : 4.5,
+							borderRadius: '24px',
+							backgroundColor: 'rgba(255, 255, 255, 0.92)',
+							border: '1px solid rgba(255, 255, 255, 0.8)',
+							boxShadow: '0 24px 60px rgba(1, 67, 90, 0.12)',
+						}}>
+						<Typography sx={{ fontWeight: 700, color: '#01435A', fontSize: isMobileSize ? '1.2rem' : '1.45rem' }}>{title}</Typography>
+						<Typography sx={{ fontWeight: 600, color: '#0f766e' }}>Instructions</Typography>
 						{videoUrl && (
-							<Box sx={{ width: '100%', maxWidth: 720, aspectRatio: '16 / 9' }}>
+							<Box sx={{ width: '100%', aspectRatio: '16 / 9' }}>
 								<UniversalVideoPlayer url={videoUrl} width='100%' height='100%' controls />
 							</Box>
 						)}
-						{instructions && (
+						{instructions ? (
 							<Box
-								sx={{ maxWidth: 720, textAlign: 'left', lineHeight: 1.7, '& img': { maxWidth: '100%' } }}
+								sx={{ width: '100%', textAlign: 'left', lineHeight: 1.7, '& img': { maxWidth: '100%' } }}
 								dangerouslySetInnerHTML={{ __html: sanitizeHtml(instructions) }}
 							/>
+						) : (
+							<Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>Go to the questions when you are ready.</Typography>
 						)}
 						{materials.length > 0 && (
-							<Box sx={{ textAlign: 'left', width: '100%', maxWidth: 720 }}>
+							<Box sx={{ textAlign: 'left', width: '100%' }}>
 								<Typography sx={{ fontWeight: 700, mb: 0.5 }}>Materials</Typography>
 								{materials.map((material) => (
 									<Link key={material.documentUrl} href={material.documentUrl} target='_blank' rel='noopener noreferrer' sx={{ display: 'block' }}>
@@ -222,38 +364,13 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 								))}
 							</Box>
 						)}
-						{existingToken && (
-							<Alert severity='info' sx={{ textAlign: 'left' }}>
-								This test has already been submitted.{' '}
-								<RouterLink to={`/test/${testSlug}/r/${existingToken}`}>Open your result</RouterLink>
-							</Alert>
-						)}
-						{!existingToken && mode === 'public' && (
-							<Box
-								component='form'
-								onSubmit={(event: FormEvent) => {
-									event.preventDefault();
-									setStarted(true);
-									setIsQuizInProgress(true);
-								}}
-								sx={{ display: 'grid', gap: 2, width: 'min(420px, 100%)', textAlign: 'left' }}>
-								<CustomTextField label='Name' value={name} onChange={(event) => setName(event.target.value)} fullWidth />
-								<CustomTextField label='Email' type='email' value={email} onChange={(event) => setEmail(event.target.value)} fullWidth />
-								<CustomSubmitButton type='submit' disabled={name.trim().length < 2 || !email.includes('@')}>
-									Start Test
-								</CustomSubmitButton>
-							</Box>
-						)}
-						{!existingToken && mode === 'course' && (
-							<CustomSubmitButton
-								type='button'
-								onClick={() => {
-									setStarted(true);
-									setIsQuizInProgress(true);
-								}}>
-								Start Test
-							</CustomSubmitButton>
-						)}
+						<CustomSubmitButton
+							type='button'
+							fullWidth
+							sx={{ height: '2.75rem', fontSize: '0.95rem', borderRadius: '12px', mt: 0.5, width: '100%' }}
+							onClick={openQuestions}>
+							Go to questions
+						</CustomSubmitButton>
 					</Box>
 				)}
 				{started && (

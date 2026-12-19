@@ -30,6 +30,7 @@ import CustomCancelButton from '../components/forms/customButtons/CustomCancelBu
 import CustomSubmitButton from '../components/forms/customButtons/CustomSubmitButton';
 import { dateFormatter } from '../utils/dateFormatter';
 import { COUNTRY_LIST } from '../data/countries';
+import { isCohortBeforeStart } from '../utils/courseAccessCheckoutCopy';
 
 const BULK_ACCOUNT_LIMIT = 50;
 
@@ -54,6 +55,48 @@ type CoursePaymentBalance = {
 const parsePaymentAmount = (value: string) => {
 	const parsed = Number(String(value).trim().replace(',', '.'));
 	return Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : Number.NaN;
+};
+
+type StaffCourseAccess = {
+	startingDate: string | Date | null;
+	courseAccessTiming?: 'evergreen' | 'cohort';
+	cohortOfCourseId?: string;
+};
+
+const courseAccessFromPayload = (
+	payload:
+		| {
+				startingDate?: string | Date | null;
+				courseAccessTiming?: 'evergreen' | 'cohort' | null;
+				cohortOfCourseId?: string | null;
+		  }
+		| null
+		| undefined,
+): StaffCourseAccess | null => {
+	if (!payload) return null;
+	return {
+		startingDate: payload.startingDate ?? null,
+		courseAccessTiming: payload.courseAccessTiming ?? undefined,
+		cohortOfCourseId: payload.cohortOfCourseId ?? undefined,
+	};
+};
+
+const asCheckoutAccess = (
+	course:
+		| {
+				startingDate?: string | Date | null;
+				courseAccessTiming?: 'evergreen' | 'cohort' | null;
+				cohortOfCourseId?: string | null;
+		  }
+		| null
+		| undefined,
+) => {
+	if (!course) return null;
+	return {
+		startingDate: (course.startingDate ?? null) as Date | null,
+		courseAccessTiming: course.courseAccessTiming ?? undefined,
+		cohortOfCourseId: course.cohortOfCourseId ?? undefined,
+	};
 };
 
 const formatMoney = (amount?: number, currency?: string) => {
@@ -265,9 +308,14 @@ const AdminUsers = () => {
 		[key: string]: {
 			courses: Array<{
 				courseId: string;
+				userCourseId?: string | null;
 				courseTitle: string;
 				registrationDate: string;
 				groupName: string | null;
+				allowEarlyStart?: boolean;
+				startingDate?: string | Date | null;
+				courseAccessTiming?: 'evergreen' | 'cohort' | null;
+				cohortOfCourseId?: string | null;
 				progressPercentage: number;
 				completedLessons: number;
 				totalLessons: number;
@@ -310,6 +358,8 @@ const AdminUsers = () => {
 	const [createCourseId, setCreateCourseId] = useState('');
 	const [createGroupId, setCreateGroupId] = useState('');
 	const [createGroups, setCreateGroups] = useState<Array<{ _id: string; name: string }>>([]);
+	const [createCourseAccess, setCreateCourseAccess] = useState<StaffCourseAccess | null>(null);
+	const [createAllowEarlyStart, setCreateAllowEarlyStart] = useState(false);
 	const [sendCreatePaymentLink, setSendCreatePaymentLink] = useState(false);
 	const [copyCreatePaymentLink, setCopyCreatePaymentLink] = useState(false);
 	const [createPaymentLinkUrl, setCreatePaymentLinkUrl] = useState('');
@@ -335,6 +385,9 @@ const AdminUsers = () => {
 	const [selectedEnrollCourseId, setSelectedEnrollCourseId] = useState('');
 	const [enrollGroups, setEnrollGroups] = useState<Array<{ _id: string; name: string }>>([]);
 	const [selectedEnrollGroupId, setSelectedEnrollGroupId] = useState('');
+	const [enrollCourseAccess, setEnrollCourseAccess] = useState<StaffCourseAccess | null>(null);
+	const [enrollAllowEarlyStart, setEnrollAllowEarlyStart] = useState(false);
+	const [earlyStartBusyCourseId, setEarlyStartBusyCourseId] = useState('');
 	const [enrollError, setEnrollError] = useState('');
 	const [enrollCourseStatus, setEnrollCourseStatus] = useState<{ registrationClosed: boolean; courseFull: boolean } | null>(null);
 	const [enrollSubmitting, setEnrollSubmitting] = useState(false);
@@ -381,6 +434,8 @@ const AdminUsers = () => {
 		setCreateCourseId('');
 		setCreateGroupId('');
 		setCreateGroups([]);
+		setCreateCourseAccess(null);
+		setCreateAllowEarlyStart(false);
 		setSendCreatePaymentLink(false);
 		setCopyCreatePaymentLink(false);
 		setCreatePaymentLinkUrl('');
@@ -401,6 +456,8 @@ const AdminUsers = () => {
 		setCreateCourseId('');
 		setCreateGroupId('');
 		setCreateGroups([]);
+		setCreateCourseAccess(null);
+		setCreateAllowEarlyStart(false);
 		setSendCreatePaymentLink(false);
 		setCopyCreatePaymentLink(false);
 		setCreatePaymentLinkUrl('');
@@ -441,6 +498,8 @@ const AdminUsers = () => {
 		setCreateCourseId(courseId);
 		setCreateGroupId('');
 		setCreateGroups([]);
+		setCreateCourseAccess(null);
+		setCreateAllowEarlyStart(false);
 		if (!courseId) {
 			setSendCreatePaymentLink(false);
 			setCopyCreatePaymentLink(false);
@@ -451,10 +510,20 @@ const AdminUsers = () => {
 		void refreshCreateCourseQuote(courseId, createCountryCode);
 		try {
 			const response = await axios.get(`${base_url}/courses/${courseId}/staff-info`);
-			const groups = (response.data?.data?.groups || []) as Array<{ _id?: string; name?: string }>;
+			const courseInfo = response.data?.data as
+				| ({
+						startingDate?: string | Date | null;
+						courseAccessTiming?: 'evergreen' | 'cohort' | null;
+						cohortOfCourseId?: string | null;
+						groups?: Array<{ _id?: string; name?: string }>;
+				  })
+				| undefined;
+			const groups = (courseInfo?.groups || []) as Array<{ _id?: string; name?: string }>;
 			setCreateGroups(groups.filter((group): group is { _id: string; name: string } => Boolean(group._id && group.name)));
+			setCreateCourseAccess(courseAccessFromPayload(courseInfo));
 		} catch {
 			setCreateGroups([]);
+			setCreateCourseAccess(null);
 		}
 	};
 
@@ -464,6 +533,7 @@ const AdminUsers = () => {
 			courseId: createCourseId,
 			orgId,
 			manualEnrollment: true,
+			...(createAllowEarlyStart ? { allowEarlyStart: true } : {}),
 			...(createGroupId ? { groupId: createGroupId } : {}),
 		});
 	};
@@ -696,6 +766,8 @@ const AdminUsers = () => {
 		setSelectedEnrollCourseId('');
 		setSelectedEnrollGroupId('');
 		setEnrollGroups([]);
+		setEnrollCourseAccess(null);
+		setEnrollAllowEarlyStart(false);
 		setEnrollError('');
 		setEnrollCourseStatus(null);
 		setPaymentLinkMessage('');
@@ -707,6 +779,8 @@ const AdminUsers = () => {
 		setSelectedEnrollCourseId(courseId);
 		setSelectedEnrollGroupId('');
 		setEnrollGroups([]);
+		setEnrollCourseAccess(null);
+		setEnrollAllowEarlyStart(false);
 		setEnrollError('');
 		setEnrollCourseStatus(null);
 		setPaymentLinkMessage('');
@@ -730,6 +804,9 @@ const AdminUsers = () => {
 			const response = await axios.get(`${base_url}/courses/${courseId}/staff-info`);
 			const courseInfo = response.data?.data as
 				| {
+						startingDate?: string | Date | null;
+						courseAccessTiming?: 'evergreen' | 'cohort' | null;
+						cohortOfCourseId?: string | null;
 						groups?: Array<{ _id?: string; name?: string }>;
 						isRegistrationClosedByAdmin?: boolean;
 						isMarkedFullByAdmin?: boolean;
@@ -740,6 +817,7 @@ const AdminUsers = () => {
 				| undefined;
 			const groups = (courseInfo?.groups || []) as Array<{ _id?: string; name?: string }>;
 			setEnrollGroups(groups.filter((group): group is { _id: string; name: string } => Boolean(group._id && group.name)));
+			setEnrollCourseAccess(courseAccessFromPayload(courseInfo));
 			const capacity = courseInfo?.capacity !== undefined && courseInfo?.capacity !== null ? Number(courseInfo.capacity) : null;
 			const enrolledCount = typeof courseInfo?.activeEnrollmentCount === 'number' ? courseInfo.activeEnrollmentCount : 0;
 			const seatsFull = capacity !== null && Number.isFinite(capacity) && enrolledCount >= capacity;
@@ -769,6 +847,7 @@ const AdminUsers = () => {
 				courseId: selectedEnrollCourseId,
 				orgId,
 				manualEnrollment: true,
+				...(enrollAllowEarlyStart ? { allowEarlyStart: true } : {}),
 				...(selectedEnrollGroupId ? { groupId: selectedEnrollGroupId } : {}),
 			});
 			const coursesResponse = await axios.get(`${base_url}/userCourses/user/${targetUserId}/courses`);
@@ -784,11 +863,31 @@ const AdminUsers = () => {
 			setSelectedEnrollCourseId('');
 			setSelectedEnrollGroupId('');
 			setEnrollGroups([]);
+			setEnrollCourseAccess(null);
+			setEnrollAllowEarlyStart(false);
 			setEnrollCourseStatus(null);
 		} catch (error: any) {
 			setEnrollError(error?.response?.data?.message || 'Could not add the course.');
 		} finally {
 			setEnrollSubmitting(false);
+		}
+	};
+
+	const updateEnrollmentEarlyStart = async (targetUserId: string, userCourseId: string, courseId: string, allowEarlyStart: boolean) => {
+		if (!userCourseId) return;
+		setEarlyStartBusyCourseId(courseId);
+		setEnrollError('');
+		try {
+			await axios.patch(`${base_url}/userCourses/${userCourseId}`, { allowEarlyStart });
+			const coursesResponse = await axios.get(`${base_url}/userCourses/user/${targetUserId}/courses`);
+			setUserCoursesData((prev) => ({
+				...prev,
+				[targetUserId]: { courses: coursesResponse.data?.data?.courses || [], loading: false },
+			}));
+		} catch (error: any) {
+			setEnrollError(error?.response?.data?.message || 'Could not update early start access.');
+		} finally {
+			setEarlyStartBusyCourseId('');
 		}
 	};
 
@@ -1929,6 +2028,24 @@ const AdminUsers = () => {
 													</Select>
 												</FormControl>
 											)}
+											{isCohortBeforeStart(asCheckoutAccess(enrollCourseAccess)) && (
+												<FormControlLabel
+													sx={{ ml: 0 }}
+													control={
+														<Checkbox
+															size='small'
+															checked={enrollAllowEarlyStart}
+															disabled={enrollSubmitting}
+															onChange={(event) => setEnrollAllowEarlyStart(event.target.checked)}
+														/>
+													}
+													label={
+														<Typography sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+															Allow start before cohort date
+														</Typography>
+													}
+												/>
+											)}
 											{(selectedCoursePaid || enrollBalance?.settled) && (
 												<Typography variant='body2' sx={{ color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
 													This user has already paid for this course.
@@ -1987,6 +2104,8 @@ const AdminUsers = () => {
 														setEnrollFormUserId(null);
 														setEnrollError('');
 														setEnrollCourseStatus(null);
+														setEnrollCourseAccess(null);
+														setEnrollAllowEarlyStart(false);
 														setPaymentLinkMessage('');
 														setPaymentLinkUrl('');
 													}}>
@@ -2198,6 +2317,34 @@ const AdminUsers = () => {
 																	</Box>
 																)}
 
+																{isCohortBeforeStart(asCheckoutAccess(course)) && course.userCourseId && (
+																	<FormControlLabel
+																		sx={{ ml: 0 }}
+																		control={
+																			<Checkbox
+																				size='small'
+																				checked={Boolean(course.allowEarlyStart)}
+																				disabled={earlyStartBusyCourseId === course.courseId}
+																				onChange={(event) =>
+																					user._id &&
+																					course.userCourseId &&
+																					void updateEnrollmentEarlyStart(
+																						user._id,
+																						course.userCourseId,
+																						course.courseId,
+																						event.target.checked,
+																					)
+																				}
+																			/>
+																		}
+																		label={
+																			<Typography sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+																				Allow start before cohort date
+																			</Typography>
+																		}
+																	/>
+																)}
+
 																{/* Progress */}
 																<Box>
 																	<Typography variant='subtitle2' sx={{ fontWeight: 'bold', fontSize: isMobileSize ? '0.8rem' : '0.9rem', mb: '0.5rem' }}>
@@ -2405,6 +2552,24 @@ const AdminUsers = () => {
 								</Select>
 							</FormControl>
 						)}
+						{isCohortBeforeStart(asCheckoutAccess(createCourseAccess)) && (
+							<FormControlLabel
+								sx={{ ml: 0 }}
+								control={
+									<Checkbox
+										size='small'
+										checked={createAllowEarlyStart}
+										disabled={!createCourseId || createAccountSubmitting}
+										onChange={(event) => setCreateAllowEarlyStart(event.target.checked)}
+									/>
+								}
+								label={
+									<Typography sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+										Allow start before cohort date
+									</Typography>
+								}
+							/>
+						)}
 						<Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: '1rem' }}>
 							<FormControlLabel
 								sx={{ ml: 0 }}
@@ -2556,6 +2721,24 @@ const AdminUsers = () => {
 									))}
 								</Select>
 							</FormControl>
+						)}
+						{isCohortBeforeStart(asCheckoutAccess(createCourseAccess)) && (
+							<FormControlLabel
+								sx={{ ml: 0 }}
+								control={
+									<Checkbox
+										size='small'
+										checked={createAllowEarlyStart}
+										disabled={!createCourseId || bulkAccountSubmitting}
+										onChange={(event) => setCreateAllowEarlyStart(event.target.checked)}
+									/>
+								}
+								label={
+									<Typography sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+										Allow start before cohort date
+									</Typography>
+								}
+							/>
 						)}
 						<FormControlLabel
 							sx={{ ml: 0 }}

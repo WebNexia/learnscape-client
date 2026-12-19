@@ -7,9 +7,10 @@ import UniversalVideoPlayer from '../video/UniversalVideoPlayer';
 interface QuestionMediaProps {
 	question: QuestionInterface;
 	isStudentFeedbackPage?: boolean;
+	compactTop?: boolean;
 }
 
-const QuestionMedia = ({ question, isStudentFeedbackPage }: QuestionMediaProps) => {
+const QuestionMedia = ({ question, isStudentFeedbackPage, compactTop = false }: QuestionMediaProps) => {
 	const {
 		isSmallScreen,
 		isRotatedMedium,
@@ -39,6 +40,11 @@ const QuestionMedia = ({ question, isStudentFeedbackPage }: QuestionMediaProps) 
 					return isMobileSize ? '9rem' : '16rem';
 				})(),
 				margin: (() => {
+					if (compactTop) {
+						if (question?.imageUrl || question?.videoUrl) return '1.25rem 0 0.5rem 0';
+						return '0';
+					}
+
 					// Student feedback page margins
 					if (isStudentFeedbackPage) {
 						if (question?.imageUrl && question?.videoUrl) return isMobileSize ? '6.5rem 0' : '1.5rem 0';

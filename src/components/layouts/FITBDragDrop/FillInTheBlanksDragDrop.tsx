@@ -182,6 +182,7 @@ interface FillInTheBlanksDragDropProps {
 	onCorrectMatch?: () => void;
 	onWrongMatch?: () => void;
 	enableWordAssist?: boolean;
+	compactTop?: boolean;
 }
 
 const decodeHtmlEntities = (text: string): string => {
@@ -211,6 +212,7 @@ const FillInTheBlanksDragDrop = ({
 	onCorrectMatch,
 	onWrongMatch,
 	enableWordAssist = true,
+	compactTop = false,
 }: FillInTheBlanksDragDropProps) => {
 	const [blanks, setBlanks] = useState<BlankValuePair[]>([]);
 	const [responses, setResponses] = useState<BlankValuePair[]>([]);
@@ -568,7 +570,7 @@ const FillInTheBlanksDragDrop = ({
 						background: 'rgba(255,255,255,0.78)',
 						border: '1px solid rgba(1, 67, 90, 0.12)',
 						padding: '1.75rem 1rem',
-						marginTop: '5rem',
+						marginTop: compactTop ? '1.5rem' : '5rem',
 						marginBottom: '2rem',
 					}}>
 					<Box sx={{ width: '100%', mb: 1.5 }}>

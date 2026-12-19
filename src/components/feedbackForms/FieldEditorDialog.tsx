@@ -14,9 +14,12 @@ interface FieldEditorDialogProps {
 	onClose: () => void;
 	fieldToEdit?: FeedbackFormField | null;
 	onSave: (field: FeedbackFormField) => void;
+	allowEmail?: boolean;
+	lockedType?: boolean;
+	forceRequired?: boolean;
 }
 
-const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditorDialogProps) => {
+const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave, allowEmail = false, lockedType = false, forceRequired = false }: FieldEditorDialogProps) => {
 	const { isSmallScreen, isRotatedMedium } = useContext(MediaQueryContext);
 	const isMobileSize = isSmallScreen || isRotatedMedium;
 
@@ -36,7 +39,7 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 			setFieldType(fieldToEdit.type);
 			setLabel(fieldToEdit.label || '');
 			setPlaceholder(fieldToEdit.placeholder || '');
-			setRequired(fieldToEdit.required || false);
+			setRequired(forceRequired || fieldToEdit.required || false);
 			setOptions(fieldToEdit.options && fieldToEdit.options.length > 0 ? fieldToEdit.options : ['']);
 			setMinRating(fieldToEdit.minRating || 1);
 			setMaxRating(fieldToEdit.maxRating || 5);
@@ -45,13 +48,13 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 			setFieldType('text');
 			setLabel('');
 			setPlaceholder('');
-			setRequired(false);
+			setRequired(forceRequired);
 			setOptions(['']);
 			setMinRating(1);
 			setMaxRating(5);
 		}
 		setErrorMessage('');
-	}, [fieldToEdit, isOpen]);
+	}, [fieldToEdit, isOpen, forceRequired]);
 
 	const handleAddOption = () => {
 		setOptions([...options, '']);
@@ -103,7 +106,7 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 			type: fieldType,
 			label: label.trim(),
 			placeholder: placeholder.trim() || undefined,
-			required,
+			required: forceRequired || required,
 			order: fieldToEdit?.order || 0,
 			...(fieldType === 'multiple-choice' || fieldType === 'checkbox' ? { options: options.filter((opt) => opt.trim()) } : {}),
 			...(fieldType === 'rating' ? { minRating, maxRating } : {}),
@@ -121,6 +124,7 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 						<InputLabel sx={{ fontSize: '0.85rem' }}>Field Type</InputLabel>
 						<Select
 							value={fieldType}
+							disabled={lockedType}
 							onChange={(e) => setFieldType(e.target.value as FeedbackFormFieldType)}
 							label='Field Type'
 							size='small'
@@ -128,6 +132,11 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 							<MenuItem value='text' sx={{ fontSize: '0.85rem' }}>
 								Text
 							</MenuItem>
+							{allowEmail && (
+								<MenuItem value='email' sx={{ fontSize: '0.85rem' }}>
+									Email
+								</MenuItem>
+							)}
 							<MenuItem value='textarea' sx={{ fontSize: '0.85rem' }}>
 								Textarea
 							</MenuItem>
@@ -159,7 +168,7 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 					<Typography sx={{ fontSize: '0.7rem', marginTop: '0.25rem', textAlign: 'right' }}>{label.length}/100 Characters</Typography>
 				</Box>
 
-				{(fieldType === 'text' || fieldType === 'textarea') && (
+				{(fieldType === 'text' || fieldType === 'email' || fieldType === 'textarea') && (
 					<Box sx={{ margin: isMobileSize ? '0.75rem 0' : '0.75rem 1rem' }}>
 						<CustomTextField
 							fullWidth
@@ -232,7 +241,8 @@ const FieldEditorDialog = ({ isOpen, onClose, fieldToEdit, onSave }: FieldEditor
 					<FormControlLabel
 						control={
 							<Checkbox
-								checked={required}
+								checked={forceRequired || required}
+								disabled={forceRequired}
 								onChange={(e) => setRequired(e.target.checked)}
 								size='small'
 								sx={{ '& .MuiSvgIcon-root': { fontSize: isMobileSize ? '0.9rem' : '1rem' } }}

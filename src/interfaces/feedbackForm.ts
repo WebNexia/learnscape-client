@@ -11,7 +11,7 @@ export interface FeedbackFormPostSubmitEmail {
 	attachmentUrl?: string;
 }
 
-export type FeedbackFormFieldType = 'text' | 'textarea' | 'rating' | 'multiple-choice' | 'checkbox' | 'date';
+export type FeedbackFormFieldType = 'text' | 'email' | 'textarea' | 'rating' | 'multiple-choice' | 'checkbox' | 'date';
 
 export interface FeedbackFormField {
 	fieldId: string;

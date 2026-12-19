@@ -43,13 +43,6 @@ const StructuredData = ({ type, data }: StructuredDataProps) => {
 						'contactType': 'customer service',
 						'availableLanguage': ['Turkish', 'English'],
 					},
-					'address': {
-						'@type': 'PostalAddress',
-						'streetAddress': '124 City Road',
-						'addressLocality': 'London',
-						'postalCode': 'EC1V 2NX',
-						'addressCountry': 'GB',
-					},
 					'sameAs': ['https://www.instagram.com/learnwithlondoner/'],
 				};
 
@@ -149,13 +142,6 @@ const StructuredData = ({ type, data }: StructuredDataProps) => {
 								'areaServed': 'Worldwide',
 							},
 						],
-						'address': {
-							'@type': 'PostalAddress',
-							'streetAddress': '124 City Road',
-							'addressLocality': 'London',
-							'postalCode': 'EC1V 2NX',
-							'addressCountry': 'GB',
-						},
 					},
 				};
 
