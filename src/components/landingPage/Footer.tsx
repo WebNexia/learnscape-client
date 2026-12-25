@@ -7,6 +7,13 @@ import theme from '../../themes';
 import { Instagram, WhatsApp } from '@mui/icons-material';
 import { responsiveStyles } from '../../styles/responsiveStyles';
 import { PUBLIC_NAV_PAGES } from '../../constants/publicNavPages';
+import {
+	COMPANY_ADDRESS_LINE1,
+	COMPANY_ADDRESS_LINE2,
+	COMPANY_ADDRESS_LINE3,
+	COMPANY_BRAND,
+	COMPANY_NAME,
+} from '../../constants/legalConstants';
 
 const Footer = () => {
 	const { isSmallScreen } = useContext(MediaQueryContext);
@@ -51,7 +58,34 @@ const Footer = () => {
 								fontSize: responsiveStyles.typography.body2,
 								fontFamily: fontFamilyLandingPage,
 							}}>
-							Aden Academy
+							{COMPANY_BRAND} operated by {COMPANY_NAME}
+						</Typography>
+						<Typography
+							variant='body2'
+							sx={{
+								color: theme.textColor?.common.main,
+								fontSize: { xs: '0.65rem', sm: '0.85rem', md: '0.9rem' },
+								fontFamily: fontFamilyLandingPage,
+							}}>
+							{COMPANY_ADDRESS_LINE1}
+						</Typography>
+						<Typography
+							variant='body2'
+							sx={{
+								color: theme.textColor?.common.main,
+								fontSize: { xs: '0.65rem', sm: '0.85rem', md: '0.9rem' },
+								fontFamily: fontFamilyLandingPage,
+							}}>
+							{COMPANY_ADDRESS_LINE2}
+						</Typography>
+						<Typography
+							variant='body2'
+							sx={{
+								color: theme.textColor?.common.main,
+								fontSize: { xs: '0.65rem', sm: '0.85rem', md: '0.9rem' },
+								fontFamily: fontFamilyLandingPage,
+							}}>
+							{COMPANY_ADDRESS_LINE3}
 						</Typography>
 
 						<Box

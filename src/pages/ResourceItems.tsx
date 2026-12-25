@@ -392,25 +392,25 @@ const ResourceItems = () => {
 						{/* Delete Confirmation */}
 						{isDeleteItemOpen && (
 							<CustomDialog title='Delete Resource' openModal={isDeleteItemOpen} closeModal={() => setIsDeleteItemOpen(false)} maxWidth='xs'>
-							<DialogContent>
-								<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem' }}>
-									Are you sure you want to delete "{itemToDelete?.title}"?
-								</Typography>
-								<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem', mt: '1.5rem' }}>
-									This action cannot be undone.
-								</Typography>
-							</DialogContent>
-							<CustomDialogActions
-								onCancel={() => setIsDeleteItemOpen(false)}
-								deleteBtn={true}
-								onDelete={() => {
-									handleDeleteItem();
-									setIsDeleteItemOpen(false);
-								}}
-								disableBtn={isDeleting}
-								isSubmitting={isDeleting}
-								actionSx={{ mb: '0.5rem' }}
-							/>
+								<DialogContent>
+									<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem' }}>
+										Are you sure you want to delete "{itemToDelete?.title}"?
+									</Typography>
+									<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem', mt: '1.5rem' }}>
+										This action cannot be undone.
+									</Typography>
+								</DialogContent>
+								<CustomDialogActions
+									onCancel={() => setIsDeleteItemOpen(false)}
+									deleteBtn={true}
+									onDelete={() => {
+										handleDeleteItem();
+										setIsDeleteItemOpen(false);
+									}}
+									disableBtn={isDeleting}
+									isSubmitting={isDeleting}
+									actionSx={{ mb: '0.5rem' }}
+								/>
 							</CustomDialog>
 						)}
 					</>
