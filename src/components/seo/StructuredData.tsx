@@ -43,6 +43,13 @@ const StructuredData = ({ type, data }: StructuredDataProps) => {
 						'contactType': 'customer service',
 						'availableLanguage': ['Turkish', 'English'],
 					},
+					'address': {
+						'@type': 'PostalAddress',
+						'streetAddress': 'Fayo Work Spaces, Unit 9, 555-557 High Road',
+						'addressLocality': 'London',
+						'postalCode': 'N17 6SB',
+						'addressCountry': 'GB',
+					},
 					'sameAs': ['https://www.instagram.com/learnwithlondoner/'],
 				};
 
@@ -142,6 +149,13 @@ const StructuredData = ({ type, data }: StructuredDataProps) => {
 								'areaServed': 'Worldwide',
 							},
 						],
+						'address': {
+							'@type': 'PostalAddress',
+							'streetAddress': 'Fayo Work Spaces, Unit 9, 555-557 High Road',
+							'addressLocality': 'London',
+							'postalCode': 'N17 6SB',
+							'addressCountry': 'GB',
+						},
 					},
 				};
 
