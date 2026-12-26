@@ -7,7 +7,7 @@ export type ParticipantFieldValues = Record<string, string | number | string[]>;
 export const participantFieldsReady = (fields: TestParticipantField[], values: ParticipantFieldValues) =>
 	fields.every((field) => {
 		if (!field.required) return true;
-		const value = values[field.fieldId];
+		const value = values[field.fieldId || field.identity || ''];
 		if (field.type === 'checkbox') return Array.isArray(value) && value.length > 0;
 		if (field.type === 'rating') return typeof value === 'number' && value > 0;
 		if (field.identity === 'name') return typeof value === 'string' && value.trim().length >= 2;
@@ -15,6 +15,16 @@ export const participantFieldsReady = (fields: TestParticipantField[], values: P
 		if (typeof value === 'string') return value.trim().length > 0;
 		return value !== undefined;
 	});
+
+const fieldLabelSx = {
+	mb: 0.5,
+	display: 'block',
+	color: '#01435A',
+	fontWeight: 600,
+	fontSize: '0.85rem',
+};
+
+const fieldPlaceholder = (field: TestParticipantField) => field.placeholder?.trim() || field.label;
 
 const TestParticipantFields = ({
 	fields,
@@ -36,42 +46,47 @@ const TestParticipantFields = ({
 				backgroundColor: '#f8fbfc',
 			},
 		}}>
-		{fields.map((field) => {
-			const value = values[field.fieldId];
+		{fields.map((field, index) => {
+			const fieldKey = field.fieldId || field.identity || `field-${index}`;
+			const value = values[fieldKey];
 			if (field.type === 'textarea') {
 				return (
-					<CustomTextField
-						key={field.fieldId}
-						label={field.label}
-						required={field.required}
-						placeholder={field.placeholder}
-						value={typeof value === 'string' ? value : ''}
-						onChange={(event) => onChange(field.fieldId, event.target.value)}
-						multiline
-						rows={3}
-						fullWidth
-					/>
+					<Box key={fieldKey}>
+						<FormLabel required={field.required} sx={fieldLabelSx}>
+							{field.label}
+						</FormLabel>
+						<CustomTextField
+							required={field.required}
+							placeholder={fieldPlaceholder(field)}
+							value={typeof value === 'string' ? value : ''}
+							onChange={(event) => onChange(fieldKey, event.target.value)}
+							multiline
+							rows={3}
+							fullWidth
+							sx={{ marginBottom: 0 }}
+						/>
+					</Box>
 				);
 			}
 			if (field.type === 'rating') {
 				return (
-					<Box key={field.fieldId}>
-						<FormLabel required={field.required} sx={{ fontSize: '0.85rem' }}>
+					<Box key={fieldKey}>
+						<FormLabel required={field.required} sx={fieldLabelSx}>
 							{field.label}
 						</FormLabel>
 						<Rating
 							value={typeof value === 'number' ? value : 0}
 							max={field.maxRating || 5}
-							onChange={(_event, next) => onChange(field.fieldId, next || 0)}
+							onChange={(_event, next) => onChange(fieldKey, next || 0)}
 						/>
 					</Box>
 				);
 			}
 			if (field.type === 'multiple-choice') {
 				return (
-					<FormControl key={field.fieldId} required={field.required}>
-						<FormLabel sx={{ fontSize: '0.85rem' }}>{field.label}</FormLabel>
-						<RadioGroup value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(field.fieldId, event.target.value)}>
+					<FormControl key={fieldKey} required={field.required}>
+						<FormLabel sx={fieldLabelSx}>{field.label}</FormLabel>
+						<RadioGroup value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(fieldKey, event.target.value)}>
 							{(field.options || []).map((option) => (
 								<FormControlLabel key={option} value={option} control={<Radio size='small' />} label={option} />
 							))}
@@ -82,8 +97,8 @@ const TestParticipantFields = ({
 			if (field.type === 'checkbox') {
 				const selected = Array.isArray(value) ? value : [];
 				return (
-					<FormControl key={field.fieldId} required={field.required}>
-						<FormLabel sx={{ fontSize: '0.85rem' }}>{field.label}</FormLabel>
+					<FormControl key={fieldKey} required={field.required}>
+						<FormLabel sx={fieldLabelSx}>{field.label}</FormLabel>
 						{(field.options || []).map((option) => (
 							<FormControlLabel
 								key={option}
@@ -92,7 +107,7 @@ const TestParticipantFields = ({
 										size='small'
 										checked={selected.includes(option)}
 										onChange={(event) =>
-											onChange(field.fieldId, event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))
+											onChange(fieldKey, event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))
 										}
 									/>
 								}
@@ -104,29 +119,36 @@ const TestParticipantFields = ({
 			}
 			if (field.type === 'date') {
 				return (
-					<CustomTextField
-						key={field.fieldId}
-						label={field.label}
-						required={field.required}
-						type='date'
-						value={typeof value === 'string' ? value : ''}
-						onChange={(event) => onChange(field.fieldId, event.target.value)}
-						InputLabelProps={{ shrink: true }}
-						fullWidth
-					/>
+					<Box key={fieldKey}>
+						<FormLabel required={field.required} sx={fieldLabelSx}>
+							{field.label}
+						</FormLabel>
+						<CustomTextField
+							required={field.required}
+							type='date'
+							value={typeof value === 'string' ? value : ''}
+							onChange={(event) => onChange(fieldKey, event.target.value)}
+							fullWidth
+							sx={{ marginBottom: 0 }}
+						/>
+					</Box>
 				);
 			}
 			return (
-				<CustomTextField
-					key={field.fieldId}
-					label={field.label}
-					required={field.required}
-					placeholder={field.placeholder}
-					type={field.type === 'email' ? 'email' : 'text'}
-					value={typeof value === 'string' ? value : ''}
-					onChange={(event) => onChange(field.fieldId, event.target.value)}
-					fullWidth
-				/>
+				<Box key={fieldKey}>
+					<FormLabel required={field.required} sx={fieldLabelSx}>
+						{field.label}
+					</FormLabel>
+					<CustomTextField
+						required={field.required}
+						placeholder={fieldPlaceholder(field)}
+						type={field.type === 'email' ? 'email' : 'text'}
+						value={typeof value === 'string' ? value : ''}
+						onChange={(event) => onChange(fieldKey, event.target.value)}
+						fullWidth
+						sx={{ marginBottom: 0 }}
+					/>
+				</Box>
 			);
 		})}
 	</Box>

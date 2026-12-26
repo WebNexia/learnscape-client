@@ -8,7 +8,7 @@ import { db } from '../../../firebase';
 import { MediaQueryContext } from '../../../contexts/MediaQueryContextProvider';
 
 const UnreadMessages = memo(() => {
-	const { user } = useContext(UserAuthContext);
+	const { user, isImpersonating } = useContext(UserAuthContext);
 	const { isRotated, isSmallScreen } = useContext(MediaQueryContext);
 
 	// Memoize expensive computations
@@ -57,7 +57,7 @@ const UnreadMessages = memo(() => {
 		);
 
 		return () => unsubscribe(); // cleanup
-	}, [userFirebaseId]);
+	}, [userFirebaseId, isImpersonating]);
 
 	// Memoize the message text to prevent unnecessary re-renders
 	const messageText = useMemo(() => {

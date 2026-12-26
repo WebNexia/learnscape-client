@@ -2,7 +2,7 @@ import { createContext, ReactNode, useEffect, useState, useRef } from 'react';
 import { useQueryClient, useQuery } from 'react-query';
 import axios from '@utils/axiosInstance';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth, impersonationAuth } from '../firebase';
+import { auth, bindFirebaseClientToImpersonation, impersonationAuth } from '../firebase';
 import {
 	ensureImpersonationPersistence,
 	impersonationAuthReady,
@@ -343,6 +343,9 @@ const UserAuthContextProvider = (props: UserAuthContextProviderProps) => {
 				if (restoredSession) {
 					setImpersonationSessionActive(true);
 					setIsImpersonating(true);
+					bindFirebaseClientToImpersonation(true);
+				} else if (!isImpersonationStartInProgress()) {
+					bindFirebaseClientToImpersonation(false);
 				}
 				markImpersonationAuthReady();
 				if (!restoredSession) return;

@@ -91,11 +91,13 @@ export const testService = {
 		userCourseId: string,
 		testId: string,
 		answers: TestAnswerDraft[],
-		participantResponses: { fieldId: string; value: string | number | string[] }[] = []
+		participantResponses: { fieldId: string; value: string | number | string[] }[] = [],
+		participantName = '',
+		participantEmail = ''
 	) =>
 		axios.post<{ data: { resultToken: string; slug: string } }>(
 			`${base()}/tests/course/${courseId}/user-course/${userCourseId}/test/${testId}/submit`,
-			{ answers, participantResponses }
+			{ answers, participantResponses, participantName, participantEmail }
 		),
 	result: (token: string) =>
 		axios.get<{

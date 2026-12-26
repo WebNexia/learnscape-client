@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Box, DialogContent, Typography } from '@mui/material';
+import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
 import CustomDialog from '../components/layouts/dialog/CustomDialog';
 import CustomDialogActions from '../components/layouts/dialog/CustomDialogActions';
 import { decode } from 'html-entities';
@@ -11,6 +12,22 @@ import CustomAudioPlayer from '../components/audio/CustomAudioPlayer';
 import { TestParticipantResponse, TestResultQuestion } from '../interfaces/test';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { testErrorMessage, testService } from '../services/testService';
+import theme from '../themes';
+
+const questionCardSx = {
+	p: 2,
+	borderRadius: '0.25rem',
+	backgroundColor: theme.bgColor?.common,
+	boxShadow: '0.1rem 0 0.3rem 0.2rem rgba(0, 0, 0, 0.2)',
+};
+
+const sectionCardSx = {
+	p: 2,
+	border: `1px solid ${theme.palette.divider}`,
+	borderRadius: '0.75rem',
+	backgroundColor: theme.bgColor?.common,
+	boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
+};
 
 const numberedLines = (lines: string[]) => (lines.length === 1 ? lines[0] : lines.map((line, index) => `${index + 1}. ${line}`).join('\n'));
 
@@ -44,6 +61,8 @@ const correctAnswer = (answer: TestResultQuestion) => {
 
 const AdminTestSubmissionCheck = () => {
 	const { submissionId } = useParams();
+	const { isSmallScreen, isRotatedMedium } = useContext(MediaQueryContext);
+	const isMobileSize = isSmallScreen || isRotatedMedium;
 	const [title, setTitle] = useState('');
 	const [participant, setParticipant] = useState('');
 	const [responses, setResponses] = useState<TestParticipantResponse[]>([]);
@@ -69,10 +88,16 @@ const AdminTestSubmissionCheck = () => {
 				setReleased(data.resultsReleased);
 				setComment(data.draftTeacherFeedback || data.teacherFeedback || '');
 				setAnswers(
-					(data.answers || []).map((answer) => ({
-						...answer,
-						teacherFeedback: answer.draftTeacherFeedback || answer.teacherFeedback || '',
-					}))
+					(data.answers || []).map((answer) => {
+						const maxPoints = Number(answer.pointsPossible) || 0;
+						const earned = answer.pointsEarned;
+						const pointsEarned = earned === null || earned === undefined ? earned : Math.min(Math.max(Number(earned) || 0, 0), maxPoints);
+						return {
+							...answer,
+							pointsEarned,
+							teacherFeedback: answer.draftTeacherFeedback || answer.teacherFeedback || '',
+						};
+					})
 				);
 			})
 			.catch((loadError) => setError(testErrorMessage(loadError)))
@@ -81,11 +106,17 @@ const AdminTestSubmissionCheck = () => {
 
 	const payload = () => ({
 		teacherFeedback: comment,
-		answers: answers.map((answer) => ({
-			questionId: answer.questionId,
-			teacherFeedback: answer.teacherFeedback,
-			pointsEarned: answer.isAutoGraded ? undefined : answer.pointsEarned,
-		})),
+		answers: answers.map((answer) => {
+			const maxPoints = Number(answer.pointsPossible) || 0;
+			const earned = answer.pointsEarned;
+			const pointsEarned =
+				answer.isAutoGraded || earned === null || earned === undefined ? undefined : Math.min(Math.max(Number(earned) || 0, 0), maxPoints);
+			return {
+				questionId: answer.questionId,
+				teacherFeedback: answer.teacherFeedback,
+				pointsEarned,
+			};
+		}),
 	});
 
 	const save = async (release: boolean) => {
@@ -141,34 +172,86 @@ const AdminTestSubmissionCheck = () => {
 				{loading && <Typography>Loading submission...</Typography>}
 				{!loading && (
 					<>
-						<Box sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, backgroundColor: '#fff' }}>
-							<Typography variant='h5' sx={{ color: '#01435A', fontWeight: 700 }}>
-								{title}
-							</Typography>
-							{responses.length > 0 ? (
-								responses.map((response) => (
-									<Typography key={response.fieldId} variant='body2' sx={{ mt: 0.35 }}>
-										{response.label}: {Array.isArray(response.value) ? response.value.join(', ') : String(response.value || '—')}
-									</Typography>
-								))
-							) : (
-								<Typography sx={{ mt: 0.5 }}>{participant}</Typography>
-							)}
-						</Box>
-						{released && <Alert severity='success'>This result has been sent. The student can open the report.</Alert>}
-						<Box>
+						<Box
+							sx={{
+								...sectionCardSx,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'space-between',
+								gap: 2,
+								flexWrap: 'wrap',
+							}}>
+							<Box sx={{ minWidth: 0 }}>
+								<Typography variant='h5' sx={{ color: '#01435A', fontWeight: 700 }}>
+									{title}
+								</Typography>
+								{responses.length > 0 ? (
+									responses.map((response) => (
+										<Typography key={response.fieldId} variant='body2' sx={{ mt: 0.35 }}>
+											{response.label}: {Array.isArray(response.value) ? response.value.join(', ') : String(response.value || '—')}
+										</Typography>
+									))
+								) : (
+									<Typography sx={{ mt: 0.5 }}>{participant}</Typography>
+								)}
+							</Box>
 							<CustomSubmitButton type='button' variant='outlined' disabled={previewing} onClick={() => void previewReport()}>
 								{previewing ? 'Preparing report...' : 'Preview report'}
 							</CustomSubmitButton>
 						</Box>
+						{released && <Alert severity='success'>This result has been sent. The student can open the report.</Alert>}
 						{error && <Alert severity='error'>{error}</Alert>}
 						{message && <Alert severity='success'>{message}</Alert>}
 						{answers.map((answer, index) => (
-							<Box key={answer.questionId} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, backgroundColor: '#fff' }}>
-								<Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f766e' }}>
-									Question {index + 1}
-									{answer.questionTypeName ? ` · ${answer.questionTypeName}` : ''}
-								</Typography>
+							<Box key={answer.questionId} sx={questionCardSx}>
+								<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
+									<Typography sx={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f766e', pt: 0.45 }}>
+										Question {index + 1}
+										{answer.questionTypeName ? ` · ${answer.questionTypeName}` : ''}
+									</Typography>
+									<Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+										{!answer.isAutoGraded && !released && (
+											<CustomTextField
+												label='Points'
+												type='number'
+												fullWidth={false}
+												value={answer.pointsEarned ?? ''}
+												sx={{ width: '6.5rem', marginBottom: 0 }}
+												InputProps={{ inputProps: { min: 0, max: answer.pointsPossible, step: 'any' } }}
+												onChange={(event) => {
+													if (event.target.value === '') {
+														setAnswers((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, pointsEarned: null } : item)));
+														return;
+													}
+													const raw = Number(event.target.value);
+													if (!Number.isFinite(raw)) return;
+													const maxPoints = Number(answer.pointsPossible) || 0;
+													const points = Math.min(Math.max(raw, 0), maxPoints);
+													setAnswers((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, pointsEarned: points } : item)));
+												}}
+											/>
+										)}
+										<Box
+											sx={{
+												flexShrink: 0,
+												minWidth: '3.15rem',
+												height: '3.15rem',
+												px: 0.75,
+												borderRadius: '50%',
+												border: `1.5px solid ${theme.bgColor?.greenSecondary || '#00C6AD'}`,
+												backgroundColor: theme.bgColor?.commonTwo,
+												display: 'flex',
+												alignItems: 'center',
+												justifyContent: 'center',
+												color: '#01435A',
+												fontWeight: 700,
+												fontSize: '0.82rem',
+												lineHeight: 1,
+											}}>
+											{answer.pointsEarned ?? '—'} / {answer.pointsPossible}
+										</Box>
+									</Box>
+								</Box>
 								{answer.imageUrl && (
 									<Box
 										component='img'
@@ -188,57 +271,20 @@ const AdminTestSubmissionCheck = () => {
 									dangerouslySetInnerHTML={{ __html: sanitizeHtml(decode(answer.question || '')) }}
 								/>
 								<Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
-									<Box sx={{ p: 1.5, borderRadius: 1.5, backgroundColor: '#f4f7f8', border: '1px solid #d5e0e4' }}>
+									<Box sx={{ p: 1.5, borderRadius: '0.25rem', backgroundColor: theme.bgColor?.commonTwo, border: `1px solid ${theme.palette.divider}` }}>
 										<Typography sx={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.04em', color: '#5b6b73' }}>STUDENT ANSWER</Typography>
-										<Typography sx={{ mt: 0.6, fontSize: '1.05rem', fontWeight: 700, color: '#01435A', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+										<Typography sx={{ mt: 0.6, fontSize: '0.9rem', fontWeight: 700, color: '#01435A', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
 											{studentAnswer(answer)}
 										</Typography>
 										{answer.audioRecordUrl && <CustomAudioPlayer audioUrl={answer.audioRecordUrl} />}
 										{answer.videoRecordUrl && <video src={answer.videoRecordUrl} controls style={{ width: '100%', maxHeight: '20rem', marginTop: '0.5rem' }} />}
 									</Box>
-									<Box sx={{ p: 1.5, borderRadius: 1.5, backgroundColor: '#f1faf7', border: '1px solid #b7e0d4' }}>
+									<Box sx={{ p: 1.5, borderRadius: '0.25rem', backgroundColor: theme.bgColor?.common, border: `1px solid ${theme.bgColor?.greenSecondary || '#00C6AD'}` }}>
 										<Typography sx={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.04em', color: '#0f766e' }}>CORRECT ANSWER</Typography>
-										<Typography sx={{ mt: 0.6, fontSize: '1.05rem', fontWeight: 700, color: '#0f766e', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+										<Typography sx={{ mt: 0.6, fontSize: '0.9rem', fontWeight: 700, color: '#0f766e', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
 											{correctAnswer(answer)}
 										</Typography>
 									</Box>
-								</Box>
-								<Box
-									sx={{
-										mt: 1.25,
-										display: 'flex',
-										alignItems: 'center',
-										justifyContent: 'space-between',
-										gap: 1.5,
-										flexWrap: 'wrap',
-										px: 1.5,
-										py: 1,
-										borderRadius: 1.5,
-										backgroundColor: '#f8fafb',
-										border: '1px solid #e2eaed',
-									}}>
-									<Box>
-										<Typography sx={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.04em', color: '#5b6b73' }}>SCORE</Typography>
-										<Typography sx={{ mt: 0.15, fontSize: '1.05rem', fontWeight: 700, color: '#01435A' }}>
-											{answer.pointsEarned ?? '—'}
-											<Typography component='span' sx={{ ml: 0.5, fontSize: '0.9rem', fontWeight: 600, color: '#5b6b73' }}>
-												/ {answer.pointsPossible}
-											</Typography>
-										</Typography>
-									</Box>
-									{!answer.isAutoGraded && !released && (
-										<CustomTextField
-											label='Points'
-											type='number'
-											fullWidth={false}
-											value={answer.pointsEarned ?? ''}
-											sx={{ width: '7.25rem', marginBottom: 0 }}
-											onChange={(event) => {
-												const points = event.target.value === '' ? null : Number(event.target.value);
-												setAnswers((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, pointsEarned: points } : item)));
-											}}
-										/>
-									)}
 								</Box>
 								{!released && (
 									<CustomTextField
@@ -259,12 +305,20 @@ const AdminTestSubmissionCheck = () => {
 						))}
 						{!released && (
 							<>
-								<CustomTextField label='Overall comment' value={comment} required multiline rows={4} fullWidth onChange={(event) => setComment(event.target.value)} />
+								<CustomTextField
+									label='Overall comment (optional)'
+									value={comment}
+									required={false}
+									multiline
+									rows={4}
+									fullWidth
+									onChange={(event) => setComment(event.target.value)}
+								/>
 								<Box sx={{ display: 'flex', gap: 1 }}>
 									<CustomSubmitButton type='button' variant='outlined' disabled={saving} onClick={() => void save(false)}>
 										Save draft
 									</CustomSubmitButton>
-									<CustomSubmitButton type='button' disabled={saving || !comment.trim()} onClick={() => setConfirmOpen(true)}>
+									<CustomSubmitButton type='button' disabled={saving} onClick={() => setConfirmOpen(true)}>
 										Submit result
 									</CustomSubmitButton>
 								</Box>
@@ -272,8 +326,9 @@ const AdminTestSubmissionCheck = () => {
 						)}
 						<CustomDialog openModal={confirmOpen} closeModal={() => !saving && setConfirmOpen(false)} title='Are you sure?' maxWidth='sm'>
 							<DialogContent>
-								<Typography variant='body2'>
-									Submit this result to {participant}? The student will receive an email with the report PDF attached.
+								<Typography variant='body2'>Submit this result to {participant}?</Typography>
+								<Typography variant='body2' sx={{ mt: 0.75 }}>
+									The student will receive an email with the report PDF attached.
 								</Typography>
 							</DialogContent>
 							<CustomDialogActions
@@ -281,8 +336,25 @@ const AdminTestSubmissionCheck = () => {
 								onSubmit={() => void save(true)}
 								submitBtnText='Submit result'
 								isSubmitting={saving}
-								disableCancelBtn={saving}>
-								<CustomSubmitButton type='button' variant='outlined' disabled={previewing || saving} onClick={() => void previewReport()}>
+								disableCancelBtn={saving}
+								actionSx={{
+									alignItems: 'center',
+									'& .MuiButton-root': {
+										marginTop: 0,
+										marginBottom: '0.5rem',
+									},
+								}}>
+								<CustomSubmitButton
+									type='button'
+									variant='outlined'
+									disabled={previewing || saving}
+									onClick={() => void previewReport()}
+									sx={{
+										margin: '0 0.5rem 0.5rem 0',
+										height: isMobileSize ? '1.5rem' : '1.75rem',
+										fontSize: isMobileSize ? '0.7rem' : '0.85rem',
+										borderRadius: '10px',
+									}}>
 									Preview report
 								</CustomSubmitButton>
 							</CustomDialogActions>
