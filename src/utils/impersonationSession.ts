@@ -1,5 +1,5 @@
 import { browserSessionPersistence, setPersistence, signInWithCustomToken, signOut, User } from 'firebase/auth';
-import { impersonationAuth } from '../firebase';
+import { bindFirebaseClientToImpersonation, impersonationAuth } from '../firebase';
 
 let active = false;
 let startInProgress = false;
@@ -51,15 +51,18 @@ export async function signInImpersonation(customToken: string): Promise<User> {
 	setImpersonationSessionActive(true);
 	try {
 		const credential = await signInWithCustomToken(impersonationAuth, customToken);
+		bindFirebaseClientToImpersonation(true);
 		return credential.user;
 	} catch (error) {
 		setImpersonationSessionActive(false);
+		bindFirebaseClientToImpersonation(false);
 		throw error;
 	}
 }
 
 export async function signOutImpersonation(): Promise<void> {
 	setImpersonationSessionActive(false);
+	bindFirebaseClientToImpersonation(false);
 	if (impersonationAuth.currentUser) {
 		await signOut(impersonationAuth);
 	}

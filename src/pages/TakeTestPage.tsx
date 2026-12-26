@@ -12,6 +12,7 @@ import { QuizQuestionAnswer } from './LessonPage';
 import { UserQuestionData } from '../hooks/useFetchUserQuestion';
 import { LessonType } from '../interfaces/enums';
 import { MediaQueryContext } from '../contexts/MediaQueryContextProvider';
+import { UserAuthContext } from '../contexts/UserAuthContextProvider';
 import theme from '../themes';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import UniversalVideoPlayer from '../components/video/UniversalVideoPlayer';
@@ -59,6 +60,7 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 	const { slug, courseId, userCourseId, testId } = useParams();
 	const navigate = useNavigate();
 	const { isSmallScreen, isRotatedMedium } = useContext(MediaQueryContext);
+	const { user } = useContext(UserAuthContext);
 	const isMobileSize = isSmallScreen || isRotatedMedium;
 	const [title, setTitle] = useState('');
 	const [courseTitle, setCourseTitle] = useState('');
@@ -130,6 +132,26 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 		void load();
 	}, [mode, slug, courseId, userCourseId, testId]);
 
+	useEffect(() => {
+		if (mode !== 'course' || !user) return;
+		const nameField = participantFields.find((field) => field.identity === 'name');
+		const emailField = participantFields.find((field) => field.identity === 'email');
+		const accountName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+		setFieldValues((current) => {
+			const next = { ...current };
+			let changed = false;
+			if (nameField?.fieldId && !next[nameField.fieldId] && accountName) {
+				next[nameField.fieldId] = accountName;
+				changed = true;
+			}
+			if (emailField?.fieldId && !next[emailField.fieldId] && user.email) {
+				next[emailField.fieldId] = user.email;
+				changed = true;
+			}
+			return changed ? next : current;
+		});
+	}, [mode, user, participantFields]);
+
 	const submitTest = async (answers: QuizQuestionAnswer[]) => {
 		const drafts = answers.map((answer) => ({
 			questionId: answer.questionId,
@@ -139,19 +161,20 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 			audioRecordUrl: answer.audioRecordUrl,
 			videoRecordUrl: answer.videoRecordUrl,
 		}));
-		const askedFields = mode === 'course' ? participantFields.filter((field) => !field.identity) : participantFields;
-		const participantResponses = askedFields.map((field) => ({ fieldId: field.fieldId, value: fieldValues[field.fieldId] ?? (field.type === 'checkbox' ? [] : '') }));
+		const participantResponses = participantFields.map((field) => ({ fieldId: field.fieldId, value: fieldValues[field.fieldId] ?? (field.type === 'checkbox' ? [] : '') }));
 		const nameField = participantFields.find((field) => field.identity === 'name');
 		const emailField = participantFields.find((field) => field.identity === 'email');
+		const participantName = String(fieldValues[nameField?.fieldId || ''] || '');
+		const participantEmail = String(fieldValues[emailField?.fieldId || ''] || '');
 		const response =
 			mode === 'public'
 				? await testService.submitPublic(testSlug, {
-						participantName: String(fieldValues[nameField?.fieldId || ''] || ''),
-						participantEmail: String(fieldValues[emailField?.fieldId || ''] || ''),
+						participantName,
+						participantEmail,
 						participantResponses,
 						answers: drafts,
 					})
-				: await testService.submitCourse(courseId || '', userCourseId || '', testId || '', drafts, participantResponses);
+				: await testService.submitCourse(courseId || '', userCourseId || '', testId || '', drafts, participantResponses, participantName, participantEmail);
 		const token = response.data.data.resultToken;
 		const resultSlug = response.data.data.slug || testSlug;
 		window.localStorage.setItem(storedTokenKey(resultSlug), token);
@@ -281,7 +304,7 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 								)}
 							</Alert>
 						)}
-						{!alreadySubmitted && mode === 'public' && (
+						{!alreadySubmitted && (
 							<Box
 								component='form'
 								onSubmit={(event: FormEvent) => {
@@ -299,25 +322,6 @@ const TakeTestPage = ({ mode }: { mode: Mode }) => {
 									fullWidth
 									disabled={!participantFieldsReady(participantFields, fieldValues)}
 									sx={{ height: '2.75rem', fontSize: '0.95rem', borderRadius: '12px', mt: 0.5, width: '100%' }}>
-									Start Test
-								</CustomSubmitButton>
-							</Box>
-						)}
-						{!alreadySubmitted && mode === 'course' && (
-							<Box sx={{ display: 'grid', gap: 2, width: '100%' }}>
-								{participantFields.some((field) => !field.identity) && (
-									<TestParticipantFields
-										fields={participantFields.filter((field) => !field.identity)}
-										values={fieldValues}
-										onChange={(fieldId, value) => setFieldValues((current) => ({ ...current, [fieldId]: value }))}
-									/>
-								)}
-								<CustomSubmitButton
-									type='button'
-									fullWidth
-									disabled={!participantFieldsReady(participantFields.filter((field) => !field.identity), fieldValues)}
-									sx={{ height: '2.75rem', fontSize: '0.95rem', borderRadius: '12px', mt: 0.5, width: '100%' }}
-									onClick={openInstructions}>
 									Start Test
 								</CustomSubmitButton>
 							</Box>

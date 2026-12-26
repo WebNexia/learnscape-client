@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import CustomSubmitButton from '../forms/customButtons/CustomSubmitButton';
 import { CourseTestSlot } from '../../interfaces/test';
 import { testService } from '../../services/testService';
+import { MediaQueryContext } from '../../contexts/MediaQueryContextProvider';
 
 const CourseTestsSection = ({
 	courseId,
@@ -15,6 +16,8 @@ const CourseTestsSection = ({
 	preview?: boolean;
 }) => {
 	const navigate = useNavigate();
+	const { isSmallScreen, isRotatedMedium } = useContext(MediaQueryContext);
+	const isMobileSize = isSmallScreen || isRotatedMedium;
 	const [tests, setTests] = useState<CourseTestSlot[]>([]);
 	const [error, setError] = useState('');
 
@@ -43,20 +46,31 @@ const CourseTestsSection = ({
 	};
 
 	return (
-		<Box sx={{ width: '85%', mt: '1.5rem' }}>
-			<Typography variant='h6' sx={{ mb: 1, fontSize: '1rem' }}>
+		<Box sx={{ width: isMobileSize ? '90%' : '85%', mt: '0.65rem', mb: '1.75rem' }}>
+			<Typography variant='h6' sx={{ mb: 1, fontSize: '1rem', textAlign: 'center' }}>
 				Course tests
 			</Typography>
-			{error && <Typography sx={{ color: 'error.main', mb: 1 }}>{error}</Typography>}
-			<Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+			{error && <Typography sx={{ color: 'error.main', mb: 1, textAlign: 'center' }}>{error}</Typography>}
+			<Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
 				{tests.map((slot) => {
 					const released = slot.submission?.resultsReleased === true && Boolean(slot.submission.resultToken);
 					const resultPath = released ? `/test/${slot.slug}/r/${slot.submission?.resultToken}` : '';
 					const startLabel = preview ? 'Open Test' : slot.submission ? 'In review' : 'Start';
 					return (
-						<Box key={slot.testId} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, minWidth: 220, maxWidth: 420, backgroundColor: '#fff' }}>
+						<Box
+							key={slot.testId}
+							sx={{
+								p: 2,
+								border: '1px solid',
+								borderColor: 'divider',
+								borderRadius: 2,
+								minWidth: 220,
+								maxWidth: 420,
+								backgroundColor: '#fff',
+								textAlign: 'center',
+							}}>
 							<Typography sx={{ mb: 1, fontWeight: 600 }}>{slot.title}</Typography>
-							<Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+							<Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
 								{(!released || preview) && (
 									<CustomSubmitButton type='button' onClick={() => openTest(slot)}>
 										{startLabel}

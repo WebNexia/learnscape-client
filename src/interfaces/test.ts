@@ -31,8 +31,8 @@ export interface TestParticipantResponse {
 }
 
 export const defaultParticipantFields = (): TestParticipantField[] => [
-	{ fieldId: 'participant-name', type: 'text', label: 'Name', required: true, order: 0, identity: 'name' },
-	{ fieldId: 'participant-email', type: 'email', label: 'Email', required: true, order: 1, identity: 'email' },
+	{ fieldId: 'participant-name', type: 'text', label: 'Name', placeholder: 'Name', required: true, order: 0, identity: 'name' },
+	{ fieldId: 'participant-email', type: 'email', label: 'Email', placeholder: 'Email', required: true, order: 1, identity: 'email' },
 ];
 
 export interface CourseTestRecord {

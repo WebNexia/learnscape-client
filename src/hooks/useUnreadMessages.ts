@@ -7,6 +7,7 @@ import { UserAuthContext } from '../contexts/UserAuthContextProvider';
 let globalUnreadMessages = false;
 let globalListener: (() => void) | null = null;
 let globalUserId: string | null = null;
+let globalImpersonating = false;
 let isListening = false;
 
 /**
@@ -15,7 +16,7 @@ let isListening = false;
  * Uses an idle listener that only activates when messages are sent
  */
 export const useUnreadMessages = (): boolean => {
-	const { user } = useContext(UserAuthContext);
+	const { user, isImpersonating } = useContext(UserAuthContext);
 	const [hasUnreadMessages, setHasUnreadMessages] = useState<boolean>(globalUnreadMessages);
 
 	useEffect(() => {
@@ -25,14 +26,14 @@ export const useUnreadMessages = (): boolean => {
 			return;
 		}
 
-		// If we already have a listener for this user, just return the current state
-		if (globalListener && globalUserId === user.firebaseUserId) {
+		// If we already have a listener for this user and auth mode, just return the current state
+		if (globalListener && globalUserId === user.firebaseUserId && globalImpersonating === isImpersonating) {
 			setHasUnreadMessages(globalUnreadMessages);
 			return;
 		}
 
-		// Clean up existing listener if user changed
-		if (globalListener && globalUserId !== user.firebaseUserId) {
+		// Clean up existing listener if user or impersonation mode changed
+		if (globalListener) {
 			globalListener();
 			globalListener = null;
 			isListening = false;
@@ -40,6 +41,7 @@ export const useUnreadMessages = (): boolean => {
 
 		// Create a single global listener for this user
 		globalUserId = user.firebaseUserId;
+		globalImpersonating = isImpersonating;
 		const chatsRef = collection(db, 'chats');
 		const q = query(chatsRef, where('participants', 'array-contains', user.firebaseUserId));
 
@@ -86,7 +88,7 @@ export const useUnreadMessages = (): boolean => {
 			// Note: We don't clean up the global listener here to prevent
 			// multiple components from creating multiple listeners
 		};
-	}, [user?.firebaseUserId]);
+	}, [user?.firebaseUserId, isImpersonating]);
 
 	return hasUnreadMessages;
 };

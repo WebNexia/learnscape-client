@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { KeyboardBackspaceOutlined } from '@mui/icons-material';
 import DashboardPagesLayout from '../components/layouts/dashboardLayout/DashboardPagesLayout';
 import CustomSubmitButton from '../components/forms/customButtons/CustomSubmitButton';
 import { useAuth } from '../hooks/useAuth';
+import theme from '../themes';
 import { testErrorMessage, testService } from '../services/testService';
 
 interface SubmissionRow {
@@ -22,19 +24,41 @@ const AdminTestSubmissions = () => {
 	const { isInstructor } = useAuth();
 	const basePath = isInstructor ? '/instructor' : '/admin';
 	const [rows, setRows] = useState<SubmissionRow[]>([]);
+	const [testTitle, setTestTitle] = useState('');
 	const [error, setError] = useState('');
 
 	useEffect(() => {
 		if (!testId) return;
-		void testService
-			.submissions(testId)
-			.then((response) => setRows(response.data.data || []))
+		void Promise.all([testService.get(testId), testService.submissions(testId)])
+			.then(([testResponse, submissionsResponse]) => {
+				setTestTitle(testResponse.data.data.title || '');
+				setRows(submissionsResponse.data.data || []);
+				setError('');
+			})
 			.catch((loadError) => setError(testErrorMessage(loadError, 'Submissions could not be loaded.')));
 	}, [testId]);
 
 	return (
 		<DashboardPagesLayout pageName='Test submissions' customSettings={{ justifyContent: 'flex-start' }} showCopyRight={true}>
 			<Box sx={{ width: '92%', mt: '1.5rem' }}>
+				<Button
+					variant='text'
+					startIcon={<KeyboardBackspaceOutlined fontSize='small' />}
+					onClick={() => testId && navigate(`${basePath}/test-edit/test/${testId}`)}
+					sx={{
+						'color': theme.textColor?.primary.main,
+						'textTransform': 'inherit',
+						'fontFamily': theme.fontFamily?.main,
+						'mb': 1,
+						':hover': { backgroundColor: 'transparent', textDecoration: 'underline' },
+					}}>
+					Back to test
+				</Button>
+				{testTitle && (
+					<Typography variant='h6' sx={{ mb: 2, fontSize: '1.05rem' }}>
+						{testTitle}
+					</Typography>
+				)}
 				{error && <Alert severity='error'>{error}</Alert>}
 				<Table size='small'>
 					<TableHead>

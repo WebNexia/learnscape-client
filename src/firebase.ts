@@ -1,7 +1,7 @@
 import { initializeApp, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { Firestore, getFirestore } from 'firebase/firestore';
+import { FirebaseStorage, getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
 	apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -24,8 +24,23 @@ function getOrInitApp(name?: string) {
 const app = getOrInitApp();
 const impersonationApp = getOrInitApp('impersonation');
 
-// Initialize Firestore for this specific app
-export const db = getFirestore(app);
-export const storage = getStorage(app);
+const ownerDb = getFirestore(app);
+const ownerStorage = getStorage(app);
+const impersonationDb = getFirestore(impersonationApp);
+const impersonationStorage = getStorage(impersonationApp);
+
 export const auth = getAuth(app);
 export const impersonationAuth = getAuth(impersonationApp);
+
+/**
+ * Live bindings: callers keep importing `db` / `storage`.
+ * During impersonation these must follow the learner app, otherwise Firestore
+ * rules see the owner's uid and chat/notification reads fail.
+ */
+export let db: Firestore = ownerDb;
+export let storage: FirebaseStorage = ownerStorage;
+
+export function bindFirebaseClientToImpersonation(active: boolean): void {
+	db = active ? impersonationDb : ownerDb;
+	storage = active ? impersonationStorage : ownerStorage;
+}

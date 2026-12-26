@@ -689,7 +689,7 @@ const AdminTestEditPage = () => {
 					</Box>
 				</Paper>
 			</Box>
-			<Box sx={{ width: '90%', mt: isMobileSize ? '4.5rem' : '7.5rem', mb: '3rem' }}>
+			<Box sx={{ width: '90%', mt: isMobileSize ? '5.5rem' : '9rem', mb: '3rem' }}>
 				{!canEdit && <Alert severity='info' sx={{ mb: 2 }}>You can view this test. Only its creator can change it.</Alert>}
 
 				{!isEditMode && (

@@ -154,7 +154,7 @@ const DashboardHeader = ({ pageName }: DashboardHeaderProps) => {
 	}, [isReturningFromImpersonation, stopImpersonation]);
 
 	useEffect(() => {
-		if (!user?.firebaseUserId || isImpersonating) return;
+		if (!user?.firebaseUserId) return;
 
 		// Real-time listener for unread notifications count
 		const notificationsRef = collection(db, 'notifications', user?.firebaseUserId, 'userNotifications');
@@ -166,7 +166,7 @@ const DashboardHeader = ({ pageName }: DashboardHeaderProps) => {
 		});
 
 		return () => unsubscribe();
-	}, [user?.firebaseUserId, isImpersonating]);
+	}, [user?.firebaseUserId]);
 
 	const markAllAsRead = useCallback(async (userFirebaseId: string) => {
 		if (!userFirebaseId) return;
