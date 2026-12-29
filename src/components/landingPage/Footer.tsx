@@ -58,7 +58,7 @@ const Footer = () => {
 								fontSize: responsiveStyles.typography.body2,
 								fontFamily: fontFamilyLandingPage,
 							}}>
-							{COMPANY_BRAND} operated by {COMPANY_NAME}
+							{COMPANY_BRAND}
 						</Typography>
 						<Typography
 							variant='body2'
@@ -86,6 +86,16 @@ const Footer = () => {
 								fontFamily: fontFamilyLandingPage,
 							}}>
 							{COMPANY_ADDRESS_LINE3}
+						</Typography>
+						<Typography
+							variant='body2'
+							sx={{
+								color: theme.textColor?.common.main,
+								mt: 0.5,
+								fontSize: { xs: '0.5rem', sm: '0.55rem', md: '0.6rem' },
+								fontFamily: fontFamilyLandingPage,
+							}}>
+							{COMPANY_NAME}
 						</Typography>
 
 						<Box
