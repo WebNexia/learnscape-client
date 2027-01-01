@@ -68,6 +68,8 @@ const UsersContextProvider = ({ children }: UsersContextProviderProps) => {
 		limit: 200,
 		disableAutoGapFill: true,
 		refetchOnMount: false,
+		sortField: 'createdAt',
+		sortOrder: 'desc',
 	});
 
 	return (

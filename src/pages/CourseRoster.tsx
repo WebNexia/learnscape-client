@@ -28,6 +28,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from '@utils/axiosInstance';
 import { Edit, Visibility, PersonOff, PersonAdd, Delete } from '@mui/icons-material';
 import DownloadIcon from '@mui/icons-material/Download';
+import EmailIcon from '@mui/icons-material/Email';
+import CourseStudentEmailDialog from '../components/adminSingleCourse/CourseStudentEmailDialog';
 import CustomDialog from '../components/layouts/dialog/CustomDialog';
 import { dateFormatter } from '../utils/dateFormatter';
 import CustomTableHead from '../components/layouts/table/CustomTableHead';
@@ -65,14 +67,14 @@ interface RosterUser {
 const getRosterColumnWidths = (isMobileSize: boolean, showAdminColumns: boolean): string[] => {
 	if (isMobileSize) {
 		if (showAdminColumns) {
-			return ['6%', '20%', '30%', '16%', '10%', '10%'];
+			return ['6%', '6%', '18%', '26%', '14%', '10%', '10%'];
 		}
-		return ['8%', '24%', '36%', '18%', '14%'];
+		return ['8%', '8%', '22%', '30%', '16%', '16%'];
 	}
 	if (showAdminColumns) {
-		return ['4%', '14%', '10%', '22%', '12%', '8%', '8%', '10%'];
+		return ['4%', '4%', '13%', '10%', '20%', '11%', '8%', '8%', '12%'];
 	}
-	return ['5%', '17%', '12%', '26%', '18%', '12%'];
+	return ['5%', '5%', '16%', '12%', '24%', '16%', '12%'];
 };
 
 const getColumns = (isMobileSize: boolean, showAdminColumns: boolean) => {
@@ -82,6 +84,7 @@ const getColumns = (isMobileSize: boolean, showAdminColumns: boolean) => {
 
 	if (isMobileSize) {
 		const columns = [
+			{ key: 'checkbox', label: '' },
 			{ key: 'avatar', label: '' },
 			{ key: 'name', label: 'Name' },
 			{ key: 'email', label: 'Email' },
@@ -95,6 +98,7 @@ const getColumns = (isMobileSize: boolean, showAdminColumns: boolean) => {
 	}
 
 	const columns = [
+		{ key: 'checkbox', label: '' },
 		{ key: 'avatar', label: '' },
 		{ key: 'name', label: 'Name' },
 		{ key: 'username', label: 'User' },
@@ -152,6 +156,7 @@ const CourseRoster = () => {
 	const [isRemovingEnrollment, setIsRemovingEnrollment] = useState<boolean>(false);
 	const [hardDeleteTarget, setHardDeleteTarget] = useState<RosterUser | null>(null);
 	const [isHardDeleting, setIsHardDeleting] = useState<boolean>(false);
+	const [emailDialogOpen, setEmailDialogOpen] = useState<boolean>(false);
 
 	const showAdminColumns = hasAdminAccess && !isInstructor;
 	const rosterColumns = useMemo(() => getColumns(isMobileSize, showAdminColumns), [isMobileSize, showAdminColumns]);
@@ -415,14 +420,29 @@ const CourseRoster = () => {
 		}
 	};
 
+	const selectableRosterIds = useMemo(
+		() => paginatedRoster.filter((user) => user._id && user.email && user.isActive !== false).map((user) => user._id as string),
+		[paginatedRoster]
+	);
+
 	const handleSelectAll = (event: React.ChangeEvent<HTMLInputElement>) => {
 		if (event.target.checked) {
-			const allIds = paginatedRoster.map((user) => user.userCourseId).filter((id): id is string => !!id);
-			setSelectedUserIds(new Set(allIds));
+			setSelectedUserIds(new Set(selectableRosterIds));
 		} else {
 			setSelectedUserIds(new Set());
 		}
 	};
+
+	const handleSelectStudent = (userId: string) => {
+		setSelectedUserIds((current) => {
+			const next = new Set(current);
+			if (next.has(userId)) next.delete(userId);
+			else next.add(userId);
+			return next;
+		});
+	};
+
+	const initialEmailSelectedIds = useMemo(() => Array.from(selectedUserIds), [selectedUserIds]);
 
 	const handleSearch = () => {
 		setSearchedValue(searchValue.trim());
@@ -544,6 +564,12 @@ const CourseRoster = () => {
 					onResetFilter={resetFilter}
 					actionButtons={[
 						{
+							label: isMobileSize ? 'Email' : selectedUserIds.size ? `Email (${selectedUserIds.size})` : 'Email students',
+							onClick: () => setEmailDialogOpen(true),
+							startIcon: <EmailIcon />,
+							disabled: !courseId,
+						},
+						{
 							label: isMobileSize ? 'Download' : `Download ${(filterValue && filterValue.trim()) || isSearchActive ? 'Filtered' : 'All'} Roster`,
 							onClick: handleDownloadRoster,
 							startIcon: <DownloadIcon />,
@@ -646,7 +672,7 @@ const CourseRoster = () => {
 									order={order}
 									handleSort={handleSort}
 									columns={rosterColumns}
-									selectAll={selectedUserIds.size === paginatedRoster.length && paginatedRoster.length > 0}
+									selectAll={selectableRosterIds.length > 0 && selectableRosterIds.every((id) => selectedUserIds.has(id))}
 									onSelectAll={handleSelectAll}
 								/>
 								<TableBody>
@@ -673,6 +699,17 @@ const CourseRoster = () => {
 														opacity: isEnrollmentActive ? 1 : 0.65,
 														backgroundColor: isEnrollmentActive ? 'inherit' : 'action.hover',
 													}}>
+													<TableCell sx={{ px: 0.25, textAlign: 'center' }}>
+														<Checkbox
+															size='small'
+															checked={Boolean(user._id && selectedUserIds.has(user._id))}
+															disabled={!user._id || !user.email || !isEnrollmentActive}
+															onChange={() => {
+																if (user._id) handleSelectStudent(user._id);
+															}}
+															sx={{ p: 0.25 }}
+														/>
+													</TableCell>
 													<TableCell sx={{ px: 0.5 }}>
 														<Avatar
 															src={user.imageUrl}
@@ -838,6 +875,15 @@ const CourseRoster = () => {
 						{hasAdminAccess && courseId ? <CourseWaitingListAdminPanel courseId={courseId} /> : null}
 					</Box>
 				)}
+
+				<CourseStudentEmailDialog
+					open={emailDialogOpen}
+					courseId={courseId}
+					courseTitle={course?.title}
+					initialSelectedIds={initialEmailSelectedIds}
+					onClose={() => setEmailDialogOpen(false)}
+					onSent={() => setSelectedUserIds(new Set())}
+				/>
 
 				{/* Student Details Dialogs */}
 				{paginatedRoster.map((user, index) => {

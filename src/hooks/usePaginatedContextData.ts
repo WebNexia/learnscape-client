@@ -16,6 +16,8 @@ interface UsePaginatedEntityOptions<T extends { _id: string; updatedAt: string; 
 	disableAutoGapFill?: boolean; // Disable automatic gap filling
 	refetchOnWindowFocus?: boolean; // Enable refetch on window focus (default: false)
 	refetchOnMount?: boolean;
+	sortField?: 'updatedAt' | 'createdAt';
+	sortOrder?: 'asc' | 'desc';
 }
 
 export function usePaginatedEntity<T extends { _id: string; updatedAt: string; isActive?: boolean }>({
@@ -31,7 +33,16 @@ export function usePaginatedEntity<T extends { _id: string; updatedAt: string; i
 	disableAutoGapFill = false,
 	refetchOnWindowFocus = false,
 	refetchOnMount = true,
+	sortField,
+	sortOrder = 'desc',
 }: UsePaginatedEntityOptions<T>) {
+	const activeSortField = sortField || 'updatedAt';
+	const compareBySortField = (a: T, b: T) => {
+		const aValue = String((a as any)[activeSortField] || (a as any).createdAt || (a as any).updatedAt || '');
+		const bValue = String((b as any)[activeSortField] || (b as any).createdAt || (b as any).updatedAt || '');
+		return sortOrder === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+	};
+	const sortQuery = sortField ? `&sortBy=${sortField}&sortOrder=${sortOrder}` : '';
 	const queryClient = useQueryClient();
 
 	const [pageNumber, setPageNumber] = useState<number>(initialPage);
@@ -42,7 +53,7 @@ export function usePaginatedEntity<T extends { _id: string; updatedAt: string; i
 		if (!orgId) return [];
 		// Check if baseUrl already has query params
 		const separator = baseUrl.includes('?') ? '&' : '?';
-		const response = await axios.get(`${baseUrl}${separator}page=${page}&limit=${limit}`);
+		const response = await axios.get(`${baseUrl}${separator}page=${page}&limit=${limit}${sortQuery}`);
 		const entities = response.data.data;
 		queryClient.setQueryData([entityKey, orgId, page], entities);
 		const totalItems = response.data.totalItems || 0;
@@ -65,19 +76,19 @@ export function usePaginatedEntity<T extends { _id: string; updatedAt: string; i
 			for (const page of pagesToFetch) {
 				// Check if baseUrl already has query params
 				const separator = baseUrl.includes('?') ? '&' : '?';
-				const response = await axios.get(`${baseUrl}${separator}page=${page}&limit=${limit}`);
+				const response = await axios.get(`${baseUrl}${separator}page=${page}&limit=${limit}${sortQuery}`);
 				newEntities = [...newEntities, ...response.data.data];
 			}
 
 			const existingData = queryClient.getQueryData<T[]>([entityKey, orgId, pageNumber]) || [];
 			const combined = [...existingData, ...newEntities];
 			const unique = combined?.filter((item, index, self) => index === self?.findIndex?.((i) => i._id === item._id)) || [];
-			const sorted = unique?.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) || [];
+			const sorted = unique?.sort(compareBySortField) || [];
 
 			queryClient.setQueryData([entityKey, orgId, pageNumber], sorted);
 			setLoadedPages((prev) => Array.from(new Set([...prev, ...pagesToFetch])));
 		},
-		[orgId, baseUrl, limit, loadedPages, queryClient, entityKey, pageNumber]
+		[orgId, baseUrl, limit, loadedPages, queryClient, entityKey, pageNumber, sortField, sortOrder]
 	);
 
 	const { data, isLoading, isError } = useQuery([entityKey, orgId, pageNumber], () => fetchEntities(pageNumber), {
@@ -202,17 +213,10 @@ export function usePaginatedEntity<T extends { _id: string; updatedAt: string; i
 			allData = [...allData, ...pageData];
 		}
 
-		// Remove duplicates and sort by updatedAt
+		// Remove duplicates and keep the requested list order
 		const unique = allData?.filter((item, index, self) => index === self?.findIndex?.((i) => i._id === item._id)) || [];
-		return (
-			unique?.sort((a, b) => {
-				// Handle cases where updatedAt might be undefined
-				const aUpdatedAt = a.updatedAt || (a as any).createdAt || '';
-				const bUpdatedAt = b.updatedAt || (b as any).createdAt || '';
-				return bUpdatedAt.localeCompare(aUpdatedAt);
-			}) || []
-		);
-	}, [orgId, loadedPages, queryClient, entityKey, data]);
+		return unique?.sort(compareBySortField) || [];
+	}, [orgId, loadedPages, queryClient, entityKey, data, sortField, sortOrder]);
 
 	return {
 		data: getAllAccumulatedData(),
