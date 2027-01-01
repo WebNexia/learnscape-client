@@ -3,8 +3,9 @@ import AdminTableSkeleton from '../components/layouts/skeleton/AdminTableSkeleto
 import DashboardPagesLayout from '../components/layouts/dashboardLayout/DashboardPagesLayout';
 import AdminPageErrorBoundary from '../components/error/AdminPageErrorBoundary';
 import { useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from '@utils/axiosInstance';
-import { Edit, Videocam, DeleteForever, Visibility, ExpandMore, ExpandLess, PersonAdd, GroupAdd, Login } from '@mui/icons-material';
+import { Edit, Videocam, DeleteForever, Visibility, ExpandMore, ExpandLess, PersonAdd, GroupAdd, Login, AccountBalance } from '@mui/icons-material';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -219,14 +220,13 @@ const getColumns = (isVerySmallScreen: boolean) => {
 	return isVerySmallScreen
 		? [
 			{ key: 'avatar', label: '' },
-			{ key: 'username', label: 'Username' },
+			{ key: 'fullName', label: 'Full Name' },
 			{ key: 'email', label: 'Email Address' },
 			{ key: 'actions', label: 'Actions' },
 		]
 		: [
 			{ key: 'avatar', label: '' },
 			{ key: 'fullName', label: 'Full Name' },
-			{ key: 'username', label: 'Username' },
 			{ key: 'email', label: 'Email Address' },
 			{ key: 'isActive', label: 'Status' },
 			{ key: 'role', label: 'Role' },
@@ -236,6 +236,7 @@ const getColumns = (isVerySmallScreen: boolean) => {
 
 const AdminUsers = () => {
 	const base_url = import.meta.env.VITE_SERVER_BASE_URL;
+	const navigate = useNavigate();
 
 	const { orgId, organisation } = useContext(OrganisationContext);
 
@@ -281,14 +282,24 @@ const AdminUsers = () => {
 		fetchMoreContextData: fetchMoreUsers,
 		contextLoadedPages: loadedPages,
 		contextTotalItems: totalItems,
-		defaultOrderBy: 'username',
-		defaultOrder: 'asc',
+		defaultOrderBy: 'createdAt',
+		defaultOrder: 'desc',
 	});
 
 	const sortedUsers =
 		[...(displayUsers || [])]?.sort((a, b) => {
-			const aValue = orderBy === 'fullName' ? `${a.firstName || ''} ${a.lastName || ''}`.trim() : ((a as any)[orderBy] ?? '');
-			const bValue = orderBy === 'fullName' ? `${b.firstName || ''} ${b.lastName || ''}`.trim() : ((b as any)[orderBy] ?? '');
+			const aValue =
+				orderBy === 'fullName'
+					? `${a.firstName || ''} ${a.lastName || ''}`.trim()
+					: orderBy === 'createdAt'
+						? new Date(a.createdAt || 0).getTime()
+						: ((a as any)[orderBy] ?? '');
+			const bValue =
+				orderBy === 'fullName'
+					? `${b.firstName || ''} ${b.lastName || ''}`.trim()
+					: orderBy === 'createdAt'
+						? new Date(b.createdAt || 0).getTime()
+						: ((b as any)[orderBy] ?? '');
 
 			if (order === 'asc') {
 				return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
@@ -327,6 +338,7 @@ const AdminUsers = () => {
 				rank: number | null;
 				totalStudents: number;
 				hasPaid?: boolean;
+				isFree?: boolean;
 				coursePrice?: number;
 				paidAmount?: number;
 				remainingAmount?: number;
@@ -368,6 +380,9 @@ const AdminUsers = () => {
 	const [enrollBalance, setEnrollBalance] = useState<CoursePaymentBalance | null>(null);
 	const [enrollPaymentAmount, setEnrollPaymentAmount] = useState('');
 	const [enrolledLinkAmounts, setEnrolledLinkAmounts] = useState<Record<string, string>>({});
+	const [manualPaymentBusyCourseId, setManualPaymentBusyCourseId] = useState('');
+	const [manualPaymentMethods, setManualPaymentMethods] = useState<Record<string, string>>({});
+	const [manualPaymentNotes, setManualPaymentNotes] = useState<Record<string, string>>({});
 	const [createConfirmMode, setCreateConfirmMode] = useState<'single' | 'bulk' | null>(null);
 	const [bulkAccountOpen, setBulkAccountOpen] = useState(false);
 	const [bulkAccountText, setBulkAccountText] = useState('');
@@ -1242,6 +1257,49 @@ const AdminUsers = () => {
 		setEnrolledLinkMessage('');
 		setEnrolledLinkError('');
 		setEnrolledLinkUrl('');
+		setManualPaymentBusyCourseId('');
+		setManualPaymentMethods({});
+		setManualPaymentNotes({});
+	};
+
+	const recordManualCoursePayment = async (targetUserId: string, courseId: string, amountValue: string) => {
+		const amount = parsePaymentAmount(amountValue);
+		if (!Number.isFinite(amount) || amount <= 0) {
+			setEnrolledLinkCourseId(courseId);
+			setEnrolledLinkError('Enter a valid payment amount.');
+			setEnrolledLinkMessage('');
+			return;
+		}
+
+		setManualPaymentBusyCourseId(courseId);
+		setEnrolledLinkCourseId(courseId);
+		setEnrolledLinkError('');
+		setEnrolledLinkMessage('');
+		try {
+			await axios.post(`${base_url}/payments/admin/manual-course-payment`, {
+				userId: targetUserId,
+				courseId,
+				amount,
+				paymentMethod: manualPaymentMethods[courseId] || 'bank_transfer',
+				note: manualPaymentNotes[courseId] || '',
+			});
+			const coursesResponse = await axios.get(`${base_url}/userCourses/user/${targetUserId}/courses`);
+			setUserCoursesData((prev) => ({
+				...prev,
+				[targetUserId]: { courses: coursesResponse.data?.data?.courses || [], loading: false },
+			}));
+			setEnrolledLinkAmounts((current) => {
+				const next = { ...current };
+				delete next[courseId];
+				return next;
+			});
+			setManualPaymentNotes((current) => ({ ...current, [courseId]: '' }));
+			setEnrolledLinkMessage('Payment recorded.');
+		} catch (error: any) {
+			setEnrolledLinkError(error?.response?.data?.message || 'Could not record the payment.');
+		} finally {
+			setManualPaymentBusyCourseId('');
+		}
 	};
 
 	const toggleCourseExpanded = (courseId: string) => {
@@ -1274,7 +1332,7 @@ const AdminUsers = () => {
 		}
 	};
 
-	const courseDialogBusy = enrollSubmitting || paymentLinkSubmitting || paymentLinkCopying || enrolledLinkBusy !== null;
+	const courseDialogBusy = enrollSubmitting || paymentLinkSubmitting || paymentLinkCopying || enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId);
 	const accountCreateBusy = createAccountSubmitting || bulkAccountSubmitting;
 	const bulkInvalidCount = bulkAccountRows.filter((row) => row.error).length;
 	const bulkAccountSuitable = bulkAccountRows.length > 0 && !bulkAccountTooMany && !bulkAccountWrongFormat && bulkInvalidCount === 0 && !bulkAccountFileIssue;
@@ -1439,28 +1497,24 @@ const AdminUsers = () => {
 									width: isVerySmallScreen ? '7%' : '3%',
 								},
 								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(2)': {
-									minWidth: isVerySmallScreen ? '80px' : '100px',
-									width: isVerySmallScreen ? '30%' : '18%',
+									minWidth: isVerySmallScreen ? '80px' : '140px',
+									width: isVerySmallScreen ? '35%' : '22%',
 								},
 								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(3)': {
-									minWidth: isVerySmallScreen ? '200px' : '100px',
-									width: isVerySmallScreen ? '30%' : '12%',
+									minWidth: isVerySmallScreen ? '160px' : '180px',
+									width: isVerySmallScreen ? '40%' : '28%',
 								},
 								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(4)': {
-									minWidth: isVerySmallScreen ? '100px' : '120px',
-									width: isVerySmallScreen ? '33%' : '28%',
+									minWidth: isVerySmallScreen ? '0px' : '110px',
+									width: isVerySmallScreen ? '0%' : '12%',
 								},
 								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(5)': {
-									minWidth: isVerySmallScreen ? '0px' : '150px',
-									width: isVerySmallScreen ? '0%' : '10%',
+									minWidth: isVerySmallScreen ? '0px' : '90px',
+									width: isVerySmallScreen ? '0%' : '12%',
 								},
 								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6)': {
-									minWidth: isVerySmallScreen ? '0px' : '80px',
-									width: isVerySmallScreen ? '0%' : '10%',
-								},
-								'& .MuiTableHead-root .MuiTableCell-root:nth-of-type(7)': {
-									minWidth: isVerySmallScreen ? '0px' : '120px',
-									width: isVerySmallScreen ? '0%' : '20%',
+									minWidth: isVerySmallScreen ? '80px' : '140px',
+									width: isVerySmallScreen ? '15%' : '21%',
 								},
 								// Column widths for body cells - exact same as header
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(1)': {
@@ -1468,28 +1522,24 @@ const AdminUsers = () => {
 									width: isVerySmallScreen ? '7%' : '3%',
 								},
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(2)': {
-									minWidth: isVerySmallScreen ? '80px' : '100px',
-									width: isVerySmallScreen ? '30%' : '18%',
+									minWidth: isVerySmallScreen ? '80px' : '140px',
+									width: isVerySmallScreen ? '35%' : '22%',
 								},
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(3)': {
-									minWidth: isVerySmallScreen ? '200px' : '100px',
-									width: isVerySmallScreen ? '30%' : '12%',
+									minWidth: isVerySmallScreen ? '160px' : '180px',
+									width: isVerySmallScreen ? '40%' : '28%',
 								},
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(4)': {
-									minWidth: isVerySmallScreen ? '100px' : '120px',
-									width: isVerySmallScreen ? '33%' : '28%',
+									minWidth: isVerySmallScreen ? '0px' : '110px',
+									width: isVerySmallScreen ? '0%' : '12%',
 								},
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(5)': {
-									minWidth: isVerySmallScreen ? '0px' : '150px',
-									width: isVerySmallScreen ? '0%' : '10%',
+									minWidth: isVerySmallScreen ? '0px' : '90px',
+									width: isVerySmallScreen ? '0%' : '12%',
 								},
 								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(6)': {
-									minWidth: isVerySmallScreen ? '0px' : '80px',
-									width: isVerySmallScreen ? '0%' : '10%',
-								},
-								'& .MuiTableBody-root .MuiTableCell-root:nth-of-type(7)': {
-									minWidth: isVerySmallScreen ? '0px' : '120px',
-									width: isVerySmallScreen ? '0%' : '20%',
+									minWidth: isVerySmallScreen ? '80px' : '140px',
+									width: isVerySmallScreen ? '15%' : '21%',
 								},
 							}}
 							size='small'
@@ -1498,12 +1548,11 @@ const AdminUsers = () => {
 							<TableBody>
 								<TableRow sx={{ height: 0, visibility: 'hidden' }}>
 									<TableCell sx={{ width: isVerySmallScreen ? '10%' : '5%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '30%' : '18%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '30%' : '12%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '30%' : '28%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '0%' : '10%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '0%' : '10%', padding: 0, border: 'none' }} />
-									<TableCell sx={{ width: isVerySmallScreen ? '0%' : '17%', padding: 0, border: 'none' }} />
+									<TableCell sx={{ width: isVerySmallScreen ? '35%' : '22%', padding: 0, border: 'none' }} />
+									<TableCell sx={{ width: isVerySmallScreen ? '40%' : '28%', padding: 0, border: 'none' }} />
+									<TableCell sx={{ width: isVerySmallScreen ? '0%' : '12%', padding: 0, border: 'none' }} />
+									<TableCell sx={{ width: isVerySmallScreen ? '0%' : '12%', padding: 0, border: 'none' }} />
+									<TableCell sx={{ width: isVerySmallScreen ? '15%' : '21%', padding: 0, border: 'none' }} />
 								</TableRow>
 							</TableBody>
 							<CustomTableHead<User>
@@ -1527,8 +1576,7 @@ const AdminUsers = () => {
 														}}>
 													</Avatar>
 												</TableCell>
-												{!isVerySmallScreen && <CustomTableCell value={fullName} />}
-												<CustomTableCell value={user.username} />
+												<CustomTableCell value={fullName} />
 												<CustomTableCell value={user.email} />
 												{!isVerySmallScreen && <CustomTableCell value={user.isActive ? 'Active' : 'Deactivated'} />}
 												{!isVerySmallScreen && (
@@ -1566,6 +1614,13 @@ const AdminUsers = () => {
 															icon={<Visibility
 																fontSize='small'
 																sx={{ fontSize: isMobileSize ? '0.8rem' : undefined }} />}
+														/>
+													)}
+													{loggedInUser?.role === Roles.OWNER && isLearnerRole(user?.role) && (
+														<CustomActionBtn
+															title='Accounting'
+															onClick={() => user._id && navigate(`/admin/users/${user._id}/accounting`)}
+															icon={<AccountBalance fontSize='small' sx={{ fontSize: isMobileSize ? '0.8rem' : undefined }} />}
 														/>
 													)}
 													{loggedInUser?.role === Roles.OWNER && isLearnerRole(user?.role) && (
@@ -1976,6 +2031,7 @@ const AdminUsers = () => {
 						const coursesData = user._id ? userCoursesData[user._id] : undefined;
 						const selectedEnrollment = (coursesData?.courses || []).find((row) => row.courseId === selectedEnrollCourseId);
 						const selectedCoursePaid = Boolean(selectedEnrollment?.hasPaid);
+						const selectedCourseFree = Boolean(selectedEnrollment?.isFree);
 						const enrollNeedsOverride = Boolean(
 							selectedEnrollCourseId && !selectedEnrollment && (enrollCourseStatus?.registrationClosed || enrollCourseStatus?.courseFull)
 						);
@@ -2046,7 +2102,11 @@ const AdminUsers = () => {
 													}
 												/>
 											)}
-											{(selectedCoursePaid || enrollBalance?.settled) && (
+											{selectedCourseFree ? (
+												<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+													This course is marked as free. No payment is expected.
+												</Typography>
+											) : (selectedCoursePaid || enrollBalance?.settled) && (
 												<Typography variant='body2' sx={{ color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
 													This user has already paid for this course.
 												</Typography>
@@ -2218,7 +2278,11 @@ const AdminUsers = () => {
 																</Typography>
 															</Box>
 														</Box>
-														{course.hasPaid ? (
+														{course.isFree ? (
+															<Typography variant='body2' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem' }}>
+																This course is marked as free. No payment is expected.
+															</Typography>
+														) : course.hasPaid ? (
 															<Typography variant='body2' sx={{ color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem', mb: '0.5rem' }}>
 																This user has already paid for this course.
 															</Typography>
@@ -2240,20 +2304,55 @@ const AdminUsers = () => {
 																	label={`Amount (${(course.currency || 'usd').toUpperCase()})`}
 																	value={enrolledLinkAmounts[course.courseId] ?? (course.remainingAmount != null ? String(course.remainingAmount) : '')}
 																	onChange={(event) => setEnrolledLinkAmounts((current) => ({ ...current, [course.courseId]: event.target.value }))}
-																	disabled={enrolledLinkBusy !== null}
+																	disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
 																	InputProps={{ inputProps: { min: 0, step: '0.01' } }}
 																	sx={{ margin: '0.75rem 0 0.75rem 0' }}
+																/>
+																<FormControl fullWidth size='small'>
+																	<Select
+																		value={manualPaymentMethods[course.courseId] || 'bank_transfer'}
+																		onChange={(event) =>
+																			setManualPaymentMethods((current) => ({
+																				...current,
+																				[course.courseId]: String(event.target.value),
+																			}))
+																		}
+																		disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
+																		sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+																		<MenuItem value='bank_transfer' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+																			Bank transfer
+																		</MenuItem>
+																		<MenuItem value='cash' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+																			Cash
+																		</MenuItem>
+																		<MenuItem value='other' sx={{ fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>
+																			Other
+																		</MenuItem>
+																	</Select>
+																</FormControl>
+																<CustomTextField
+																	size='small'
+																	fullWidth
+																	required={false}
+																	label='Note'
+																	value={manualPaymentNotes[course.courseId] || ''}
+																	onChange={(event) =>
+																		setManualPaymentNotes((current) => ({ ...current, [course.courseId]: event.target.value }))
+																	}
+																	disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
+																	InputProps={{ inputProps: { maxLength: 300 } }}
+																	sx={{ margin: '0.35rem 0 0.5rem 0' }}
 																/>
 																<Box sx={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
 																	<CustomCancelButton
 																		type='button'
-																		disabled={enrolledLinkBusy !== null}
+																		disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
 																		onClick={() => user._id && sendEnrolledCoursePaymentLink(user._id, course.courseId, false, enrolledLinkAmounts[course.courseId] ?? String(course.remainingAmount ?? ''))}>
 																		{enrolledLinkBusy === 'copy' && enrolledLinkCourseId === course.courseId ? 'Copying...' : 'Copy link'}
 																	</CustomCancelButton>
 																	<CustomCancelButton
 																		type='button'
-																		disabled={enrolledLinkBusy !== null}
+																		disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
 																		onClick={() => {
 																			if (!user._id) return;
 																			setSendPaymentLinkConfirm({
@@ -2265,6 +2364,19 @@ const AdminUsers = () => {
 																		}}>
 																		{enrolledLinkBusy === 'send' && enrolledLinkCourseId === course.courseId ? 'Sending...' : 'Send payment link'}
 																	</CustomCancelButton>
+																	<CustomSubmitButton
+																		type='button'
+																		disabled={enrolledLinkBusy !== null || Boolean(manualPaymentBusyCourseId)}
+																		onClick={() =>
+																			user._id &&
+																			recordManualCoursePayment(
+																				user._id,
+																				course.courseId,
+																				enrolledLinkAmounts[course.courseId] ?? String(course.remainingAmount ?? ''),
+																			)
+																		}>
+																		{manualPaymentBusyCourseId === course.courseId ? 'Saving...' : 'Record payment'}
+																	</CustomSubmitButton>
 																</Box>
 																{enrolledLinkCourseId === course.courseId && enrolledLinkError && (
 																	<Typography variant='body2' sx={{ color: 'error.main', fontSize: isMobileSize ? '0.75rem' : '0.85rem' }}>

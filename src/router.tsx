@@ -54,6 +54,9 @@ const LandingPageConsultations = React.lazy(
 );
 const LandingPageCart = React.lazy(() => import("./pages/LandingPageCart"));
 const CheckoutReturn = React.lazy(() => import("./pages/CheckoutReturn"));
+const PaymentShortLinkPage = React.lazy(
+  () => import("./pages/PaymentShortLinkPage"),
+);
 const LevelTest = React.lazy(() => import("./pages/LevelTest"));
 const LevelTestCampaignPage = React.lazy(
   () => import("./pages/LevelTestCampaignPage"),
@@ -107,6 +110,7 @@ const InstructorDashboard = React.lazy(
 );
 const AdminQuestions = React.lazy(() => import("./pages/AdminQuestions"));
 const AdminUsers = React.lazy(() => import("./pages/AdminUsers"));
+const AdminStudentAccounting = React.lazy(() => import("./pages/AdminStudentAccounting"));
 const AdminDocuments = React.lazy(() => import("./pages/AdminDocuments"));
 const AdminConsultations = React.lazy(
   () => import("./pages/AdminConsultations"),
@@ -346,6 +350,10 @@ export const router = createBrowserRouter([
         path: "checkout/return",
         element: <CheckoutReturn />,
       },
+      {
+        path: "pay/:code",
+        element: <PaymentShortLinkPage />,
+      },
       { path: "auth", element: <AuthWrapper /> },
       { path: "reset-password", element: <PasswordResetPage /> },
       { path: "verify-email", element: <VerifyEmailPage /> },
@@ -382,6 +390,14 @@ export const router = createBrowserRouter([
               <AdminUsers />
             </UsersContextProvider>
           </AdminRouteGuard>
+        ),
+      },
+      {
+        path: "admin/users/:userId/accounting",
+        element: (
+          <OwnerRouteGuard>
+            <AdminStudentAccounting />
+          </OwnerRouteGuard>
         ),
       },
       {

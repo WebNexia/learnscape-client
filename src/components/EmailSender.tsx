@@ -289,8 +289,13 @@ const EmailSender = ({ setEmailDialogOpen, dialogOpen }: EmailSenderProps) => {
 			setError('Please enter a subject.');
 			return;
 		}
-		if (!itemId) {
+		if (mode === 'announcement' && !itemId) {
 			setError('Please choose a course, book, club, or consultation.');
+			return;
+		}
+		const content = editorRef.current ? editorRef.current.getContent() : '';
+		if (mode === 'custom' && (!content || content.trim() === '' || content === '<p><br></p>')) {
+			setError('Please enter email content.');
 			return;
 		}
 		setPreviewLoading(true);
@@ -298,7 +303,9 @@ const EmailSender = ({ setEmailDialogOpen, dialogOpen }: EmailSenderProps) => {
 			const response = await axios.post('/admin/preview-bulk-email', {
 				orgId,
 				subject,
-				announcement: { kind, itemId, note: note.trim() },
+				...(mode === 'announcement'
+					? { announcement: { kind, itemId, note: note.trim() } }
+					: { body: content }),
 			});
 			setPreviewHtml(response.data?.html || '');
 			setPreviewOpen(true);
@@ -331,7 +338,7 @@ const EmailSender = ({ setEmailDialogOpen, dialogOpen }: EmailSenderProps) => {
 			<Typography variant='body2' sx={{ fontSize: '0.8rem', color: 'text.secondary', mb: 2 }}>
 				{mode === 'announcement'
 					? 'Pick an item, then Preview. The note appears under the logo. The subject is only the inbox subject line.'
-					: 'Write the message yourself. This path sends the editor content as-is.'}
+					: 'Write the message yourself, then Preview. It is sent in the Aden Academy template, with the logo and company footer.'}
 			</Typography>
 			<Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
 				<FormControl sx={{ width: '50%' }}>
@@ -537,11 +544,9 @@ const EmailSender = ({ setEmailDialogOpen, dialogOpen }: EmailSenderProps) => {
 				<CustomCancelButton onClick={() => setEmailDialogOpen(false)} disabled={loading || previewLoading}>
 					Cancel
 				</CustomCancelButton>
-				{mode === 'announcement' && (
-					<CustomCancelButton type='button' onClick={handlePreview} disabled={loading || previewLoading}>
-						{previewLoading ? 'Preview…' : 'Preview'}
-					</CustomCancelButton>
-				)}
+				<CustomCancelButton type='button' onClick={handlePreview} disabled={loading || previewLoading}>
+					{previewLoading ? 'Preview…' : 'Preview'}
+				</CustomCancelButton>
 				<CustomSubmitButton onClick={requestSend} disabled={loading || previewLoading} startIcon={loading ? <CircularProgress size={20} /> : null}>
 					Send
 				</CustomSubmitButton>
